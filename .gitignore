@@ -1,7 +1,12 @@
 # The repository's one ignore file, so that one file shows all the
 # repository ignores. An entry for what a tool writes in one folder
 # starts with that folder, as /web/dist/ does.
-# scripts/check-gitignore.sh refuses a .gitignore anywhere else.
+# scripts/check-gitignore.sh refuses a .gitignore anywhere else: Biome
+# takes its ignores from this file (vcs in web/biome.json) and not from
+# web/.gitignore, so `pnpm check` reads what only an entry there
+# ignores. With web/dist/ ignored by web/.gitignore instead, it fails
+# in a checkout after a build and passes in the pre-push hook and CI,
+# which have no web/dist/.
 
 CLAUDE.local.md
 
