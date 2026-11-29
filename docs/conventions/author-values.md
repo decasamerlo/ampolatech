@@ -56,6 +56,25 @@ The more correct option often costs rework: restacking layers, redoing what a lo
 
 Something wrong found outside the task is fixed in the layer that introduced it, when that layer is in the stack being worked on. On `main`, it gets an issue labelled `needs-triage` and a line in the agent's report, and the current PR keeps its scope.
 
+## When a rule gets a check
+
+A rule is held by a check, which fails the pre-push hook or CI on a breach, or by review. What a check costs separates two kinds, and bounds "Extra code is no cost" in *The values*: a rule a tool already in the build ships takes a switch in that tool's config (the second bullet), and a check the repository writes and keeps goes in only under the first.
+
+- **A check goes in when a breach breaks something no existing check catches, and a check the repository writes and keeps goes in only then.** Such a check is a test, a script, or a rule of the repository's own in `ArchitectureTest` or `web/.dependency-cruiser.cjs`. A breach breaks one of four things:
+  - behaviour;
+  - the build;
+  - a boundary an ADR or a convention sets that nothing else holds, as `ArchitectureTest` holds the backend's layers;
+  - what can't be put right once it is on `main`, as `scripts/check-commits.sh` holds a commit message's form.
+
+  An existing check is anything the pre-push hook or CI already fails on, such as the compiler, `ddl-auto: validate` or a test at a seam ([testing.md](testing.md)). A check a framework ships and a setting turns on, as `ddl-auto: validate` is, is weighed by this bullet like any other.
+- **A rule a convention already states, which a tool already in the build ships to check the repository's code, is held by turning it on in that tool's config**, even when a breach breaks nothing. Such a rule is a lint or a format rule, and the tools are Biome, google-java-format through Spotless, markdownlint and shellcheck. The convention states the rule first, and the switch follows it. A switch has upkeep too: the first route file with a parameter, such as `orders.$orderId.tsx`, adds an exception to `web/biome.json` ([typescript.md](typescript.md)). A setting that changes what a framework does with the repository's code, rather than checking it, stays under *Explicit over magic*: the standard tool is used with its defaults.
+- **A breach that costs only readability and stays fixable stays with review**, where no tool in the build ships its rule. A rule whose breach review let through to `main` is weighed again by the two bullets above, with what the slip showed. A slip that broke one of the four things moves the rule under the first bullet. A slip that cost only readability is fixed by hand and leaves the rule with review, however many such slips reach `main`.
+- **That agents write the code is not, alone, a reason for a check.**
+
+Whether other projects check a rule is weighed as *What right looks like* weighs any source: the tool's own documentation for the pinned version at rank 3, the market standard at rank 5.
+
+The options weighed and what the probes found are in #159's closing comment.
+
 ## Choosing or asking
 
 An agent takes the more correct option without stopping when the values settle the choice and its cost falls only on the author. It says so in its report, and the commit body names the alternative it rejected and the cost it took on, as [git.md](git.md) asks. It asks the author first when:
@@ -69,11 +88,12 @@ An agent takes the more correct option without stopping when the values settle t
 
 ## In review
 
-A reviewer weighs its own suggested fixes by this convention. In a diff, it flags these as judgement calls:
+A reviewer weighs its own suggested fixes by this convention, and a check it is about to suggest by *When a rule gets a check*. In a diff, it flags these as judgement calls:
 
 - a commit body that gives speed or less rework as the reason for a choice;
 - a departure from a tool's documented practice with no reason given;
-- a claim that decides a choice and is neither checked here nor attributed to its source.
+- a claim that decides a choice and is neither checked here nor attributed to its source;
+- a check the diff adds where *When a rule gets a check* leaves the rule with review.
 
 It reports a misleading name as a defect rather than a judgement call, fixed in the layer that introduced it (*When rework decides*), and looks for one past the diff, as the sign in *What wrong looks like* describes.
 
@@ -84,4 +104,7 @@ It reports a misleading name as a defect rather than a judgement call, fixed in 
 - **Records.** The language generates a record's accessors, `equals`, `hashCode` and `toString` the same way every time: a default that never varies.
 - **TanStack Router over the more widely used React Router** ([ADR 0002](../adr/0002-stack.md)): newer, stable and maintained, with type-checked routes and search params.
 - **OpenAPI 3.1, not 3.2.** 3.2 is the newest version of the specification, but the pinned openapi-generator rejects it ([API contract research](../research/api-contract.md)), so it fails the test of working with the pinned versions.
+- **Entity names left to review.** #114 turned down three options for holding the names an entity writes ([database-naming.md](database-naming.md#every-table-and-column-is-named-explicitly)). A rule in `ArchitectureTest` and a naming strategy that refuses to start the app on a derived name are checks the repository would write, and a name that breaks the rule breaks nothing `ddl-auto: validate` doesn't already catch. Hibernate's identity physical naming strategy is a setting that changes what a framework does, a departure from the tool's defaults.
+- **Two naming rules turned on in Biome.** [typescript.md](typescript.md) states that a file is named in kebab-case and exports by name, and Biome ships a rule for each, so #154 turned both on in `web/biome.json`. A file not named in kebab-case, and a default export imported as a default, pass the type-check, `pnpm check:imports` and the build; the breaches that change behaviour, such as a default export imported by name, fail the type-check.
+- **A script refuses a nested `.gitignore`.** `scripts/check-gitignore.sh` is a check the repository writes, and its breach breaks a step of the build, `pnpm check`, where no existing check catches it: with `web/dist/` ignored by a `web/.gitignore`, the step fails in a checkout after a local build and passes in the pre-push hook and in CI. The comment that opens [the root `.gitignore`](../../.gitignore) gives the mechanism.
 - **An order apart from its prescription.** No pharmacy had said whether an order needs its prescription, so #111 let the two exist apart: an order may carry the prescription it was registered from.
