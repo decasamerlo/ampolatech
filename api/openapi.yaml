@@ -5,6 +5,8 @@ info:
 tags:
   - name: users
     description: The users of a pharmacy.
+  - name: orders
+    description: The orders of a pharmacy.
 paths:
   /api/me:
     get:
@@ -18,6 +20,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SignedInUser"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /api/orders:
+    get:
+      operationId: listOrders
+      summary: The orders of the signed-in user's pharmacy
+      tags: [orders]
+      responses:
+        "200":
+          description: The orders of the signed-in user's pharmacy, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
         "500":
           $ref: "#/components/responses/InternalServerError"
 components:
@@ -50,6 +68,32 @@ components:
       type: string
       enum: [PHARMACIST, SALES_AGENT]
     Pharmacy:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+    Order:
+      type: object
+      required: [id, patientName, doctorName, registeredAt, registeredBy]
+      properties:
+        id:
+          type: string
+          format: uuid
+        patientName:
+          type: string
+        doctorName:
+          type: string
+        registeredAt:
+          description: When the order was registered.
+          type: string
+          format: date-time
+        registeredBy:
+          description: >-
+            The user who registered the order, with their name as it is when
+            the list is read.
+          $ref: "#/components/schemas/User"
+    User:
       type: object
       required: [name]
       properties:

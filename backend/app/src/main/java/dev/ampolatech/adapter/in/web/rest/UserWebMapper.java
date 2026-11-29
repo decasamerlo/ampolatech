@@ -2,6 +2,7 @@ package dev.ampolatech.adapter.in.web.rest;
 
 import dev.ampolatech.adapter.in.web.rest.model.RoleDto;
 import dev.ampolatech.adapter.in.web.rest.model.SignedInUserDto;
+import dev.ampolatech.adapter.in.web.rest.model.UserDto;
 import dev.ampolatech.domain.Role;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.port.in.GetSignedInUserQuery;
@@ -22,6 +23,10 @@ class UserWebMapper {
     User user = signedIn.user();
     return new SignedInUserDto(
         user.name(), roleDtos(user.roles()), pharmacyMapper.toDto(signedIn.pharmacy()));
+  }
+
+  UserDto toDto(User user) {
+    return new UserDto(user.name());
   }
 
   // The spec promises the roles in its Role schema's order, and the domain's set promises none. An

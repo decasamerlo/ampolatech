@@ -6,6 +6,12 @@ How `api/openapi.yaml` is written, and how the backend's web adapter meets it. T
 
 **Every path, tag, schema, property and enum value in the spec is a name or a shape a client sees**, so *Choosing or asking* in [author-values.md](author-values.md) applies: when the issue leaves one open, the agent asks the author first, with a proposal. A name taken from a probe, a draft or an example is a proposal too.
 
+## One file
+
+**The spec is one file, `api/openapi.yaml`**: every path and every schema goes into it. Split into files, it doesn't build at the pinned versions: openapi-generator 7.27.0 gives a schema that a path's file or another schema's file refers to a name taken from its operation or its parent property, and the web adapter's code stops compiling.
+
+**The trigger for splitting it**: the first openapi-generator release that keeps a schema's name across files on OpenAPI 3.1. [swagger-api/swagger-parser#2266](https://github.com/swagger-api/swagger-parser/issues/2266) reports the cause, and [swagger-api/swagger-parser#2272](https://github.com/swagger-api/swagger-parser/pull/2272) proposes its fix. The split also changes Orval's config: Orval 8.45.0 refuses an external `$ref` unless its config allows it.
+
 ## Names
 
 - **A tag is the plural noun of the collection its operations serve**: `users`. A collection takes the plural, as in resource paths ([AIP-122](https://google.aip.dev/122)), and the backend's generator names the interface after the tag: `UsersApi`.

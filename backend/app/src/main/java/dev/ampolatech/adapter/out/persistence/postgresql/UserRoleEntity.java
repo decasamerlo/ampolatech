@@ -29,6 +29,7 @@ class UserRoleEntity {
 
   @Id
   @Column(name = "user_id", nullable = false)
+  @Getter(AccessLevel.PACKAGE)
   private UUID userId;
 
   @Id
