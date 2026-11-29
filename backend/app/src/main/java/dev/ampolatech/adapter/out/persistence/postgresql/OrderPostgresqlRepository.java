@@ -1,0 +1,29 @@
+package dev.ampolatech.adapter.out.persistence.postgresql;
+
+import dev.ampolatech.domain.Order;
+import dev.ampolatech.domain.PharmacyId;
+import dev.ampolatech.port.out.OrderRepositoryPort;
+import java.util.List;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+// A @Component, not a @Repository, so a port's caller receives the exception thrown here: the
+// exception translation @Repository turns on would rewrap an IllegalStateException or an
+// IllegalArgumentException as Spring's InvalidDataAccessApiUsageException.
+@Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+class OrderPostgresqlRepository implements OrderRepositoryPort {
+
+  private final SpringDataOrderRepository springData;
+  private final OrderPersistenceMapper mapper;
+
+  // Orders registered at the same instant come by id, so the list's order never changes between
+  // two reads.
+  @Override
+  public List<Order> listNewestFirst(PharmacyId pharmacyId) {
+    return springData.findByPharmacyIdOrderByRegisteredAtDescIdDesc(pharmacyId.value()).stream()
+        .map(mapper::toDomain)
+        .toList();
+  }
+}
