@@ -5,7 +5,7 @@
 - **What stays.** Every pharmacy-owned row carries its `pharmacy_id`, every repository port method takes the `PharmacyId` and every query filters on it, and foreign keys between pharmacy-owned tables include `pharmacy_id`. Tests that touch data set up two pharmacies. The app connects as a role that owns no tables and can't bypass row-level security, and migrations run as the owner, as `postgres/initdb/create-roles.sh` sets them up.
 - **What waits.** The policies, with `ENABLE` and `FORCE`; the transaction-local setting that carries the signed-in user's pharmacy to them; the read-only role with `BYPASSRLS`; and the tests that prove the database layer on its own: the isolation tests repeated under a role that bypasses row-level security, the SQL test with no filter, and the schema test.
 
-Row-level security comes back before a second pharmacy's data goes in. #5, the ticket that would have built it, was closed with what #105 found about it on the pinned versions: where a transaction-begin hook can set the pharmacy, why every query then needs a transaction, and what it costs.
+Row-level security comes back before a second pharmacy's data goes in. #5, the ticket that would build it, is labelled `deferred` ([triage-labels.md](../agents/triage-labels.md)), and its comment of 2026-11-07 holds what #105 found about it on the pinned versions: where a transaction-begin hook can set the pharmacy, why every query then needs a transaction, and what it costs.
 
 ## Considered options
 

@@ -57,7 +57,7 @@ Issues live in GitHub Issues on `decasamerlo/ampolatech`, via the `gh` CLI. See 
 
 ### Triage labels
 
-The five default labels, each named after its role: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+The five default labels, each named after its role: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. A sixth, `deferred`, is this repo's own: an open issue that is nobody's turn until the trigger its body names. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
