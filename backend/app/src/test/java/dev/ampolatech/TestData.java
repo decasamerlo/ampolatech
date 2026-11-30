@@ -1,10 +1,14 @@
 package dev.ampolatech;
 
+import dev.ampolatech.domain.Order;
+import dev.ampolatech.domain.OrderId;
 import dev.ampolatech.domain.Pharmacy;
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.Role;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.domain.UserId;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -44,5 +48,43 @@ public class TestData {
     }
 
     return user;
+  }
+
+  /** An order of the pharmacy {@code registeredBy} works for. */
+  public Order order(
+      User registeredBy, String patientName, String doctorName, Instant registeredAt) {
+    return order(
+        OrderId.of(UUID.randomUUID()), registeredBy, patientName, doctorName, registeredAt);
+  }
+
+  public Order order(
+      OrderId id, User registeredBy, String patientName, String doctorName, Instant registeredAt) {
+    var order =
+        new Order(
+            id,
+            registeredBy.pharmacyId(),
+            patientName,
+            doctorName,
+            registeredAt,
+            registeredBy.id());
+
+    owner
+        .sql(
+            """
+            INSERT INTO app_order
+              (id, pharmacy_id, patient_name, doctor_name, registered_at, registered_by)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """)
+        .params(
+            order.id().value(),
+            order.pharmacyId().value(),
+            order.patientName(),
+            order.doctorName(),
+            // The driver infers no SQL type for an Instant.
+            order.registeredAt().atOffset(ZoneOffset.UTC),
+            order.registeredBy().value())
+        .update();
+
+    return order;
   }
 }

@@ -107,6 +107,7 @@ class ArchitectureTest {
               "lombok",
               "org.jspecify.annotations",
               "org.slf4j",
+              "org.springframework.format.annotation",
               "org.springframework.http",
               "org.springframework.stereotype",
               "org.springframework.web.bind.annotation",
