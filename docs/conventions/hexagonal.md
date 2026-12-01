@@ -1,6 +1,6 @@
 # Hexagonal architecture
 
-Where the backend's code lives, how its aggregates and ports are written, who implements the ports, and how `app` builds what it runs. The backend is hexagonal ([ADR 0002](../adr/0002-stack.md)): the domain, the ports and the application services depend on no framework, and adapters reach them only through ports. The compiler and `ArchitectureTest` enforce where code lives and what it may use ([ADR 0007](../adr/0007-backend-modules.md)), and `ArchitectureTest` that a port is an interface; review enforces the rest, the names among them.
+Where the backend's code lives, how its aggregates and ports are written, who implements the ports, how `core` signals an error, and how `app` builds what it runs. The backend is hexagonal ([ADR 0002](../adr/0002-stack.md)): the domain, the ports and the application services depend on no framework, and adapters reach them only through ports. The compiler and `ArchitectureTest` enforce where code lives and what it may use ([ADR 0007](../adr/0007-backend-modules.md)), and `ArchitectureTest` that a port is an interface; review enforces the rest, the names among them.
 
 ## Modules and packages
 
@@ -58,7 +58,7 @@ A port is an interface the application owns, in `core`: a driving port in `port.
 What an adapter may ask of the application, one interface per operation.
 
 - **A read is a `…Query`**, such as `GetSignedInUserQuery`. Its method takes its inputs as parameters and returns a domain type or a nested `Result` record.
-- **A write is a `…UseCase`.** Its method takes a nested `Command` record that carries every input and returns nothing or a nested `Result`. The `Command` rejects a missing or malformed input in its compact constructor. Reads take no `Command` because the word means a change: a read that took one would claim to change something.
+- **A write is a `…UseCase`.** Its method takes a nested `Command` record that carries every input and returns nothing or a nested `Result`. The `Command` rejects a missing or malformed input in its compact constructor, as *Errors* says. Reads take no `Command` because the word means a change: a read that took one would claim to change something.
 - **The method is named after the operation**: `getSignedInUser`, never `execute`. One application service implements several ports, and two methods with the same name and parameters would clash.
 - **A `Result` carries data and no rule.** Rules stay in the domain types it holds.
 - **A nested type keeps its port's name** outside the port: `GetSignedInUserQuery.Result`. Every port has its own `Command` or `Result`, so in a service that implements two, a bare `Result` would be ambiguous.
@@ -76,7 +76,9 @@ What the application needs from outside, each implemented by an adapter.
 A method's prefix says what absence means, in driving and driven ports alike:
 
 - **`find…` returns an `Optional`**: absence is an answer the caller handles, such as a user id that `UserRepositoryPort.findById` doesn't find in the pharmacy.
-- **`get…` returns the value or throws**: absence breaks an invariant. `CurrentActor.get()` throws with nobody signed in, and `getSignedInUser` throws for an actor whose user or pharmacy doesn't exist.
+- **`get…` returns the value or throws**, in two cases:
+  - **Absence breaks an invariant**, which answers a 500. `CurrentActor.get()` throws with nobody signed in, and `getSignedInUser` throws for an actor whose user or pharmacy doesn't exist.
+  - **The client named what the operation reads, and it isn't there**: the method throws `core`'s not-found (*Errors*), which answers a 404. A driving port's `get…` for an order by its id throws it when the pharmacy has no order with that id, rather than returning an empty `Optional` for the web adapter to answer with a 404. The driven port keeps `find…`, and the application service turns its empty `Optional` into the not-found.
 - **`list…` returns a `List`, empty when nothing matches**: absence is an empty answer. A method that returns several values takes this prefix; `find…` and `get…` each return one.
 
 ### Who implements a driving port
@@ -96,6 +98,18 @@ A method's prefix says what absence means, in driving and driven ports alike:
 **A service that creates an aggregate takes a `Supplier<{Aggregate}Id>` in its constructor**, so how an id is made is chosen in the composition root, not in each service. It calls `get()` once per new aggregate and passes the id to `create(…)`. The composition root passes the supplier as a lambda in that service's `@Bean` method, such as `() -> PrescriptionId.of(UUID.randomUUID())`, not as a bean of its own, so no test sets the id a service gives a new aggregate: a test that needs it reads it from the response.
 
 **A test at the HTTP API that checks an instant puts a fixed `Clock` in place of the composition root's bean**, since that is the seam a service is tested at.
+
+## Errors
+
+How `core` tells a driving adapter that an operation can't go on, and where that becomes a response. [ADR 0013](../adr/0013-problem-type-and-codes.md) decides what the client gets, and [api.md](api.md) how the spec declares it.
+
+- **`core` signals what a client acts on with one of two exceptions, each in `domain`, carrying a code, and named after its category as its problem schema is ([api.md](api.md))**: a refused input, which also carries the field it refused, and a not-found. Both are technical terms, not the domain's, so `GLOSSARY.md` takes neither. Each joins `domain` in the change that brings the first operation throwing it.
+- **A new category waits for its first case**: a conflict, a refusal by a rule, and a refused permission (#116).
+- **The domain refuses an input whatever the spec's schema checked.** A compact constructor and `create(…)` check their rules and throw the refused input with the field and its code. A service's refusal does the same, and so does a `Command`'s, for any input it refuses that isn't missing.
+- **A null check that fires is the adapter's bug, and answers a 500.** The spec's schema has already required the input by the time a `Command`'s or a domain type's `Objects.requireNonNull` runs, so one that fires means the adapter passed a null.
+- **A not-found is for what the client named and the operation reads**, which a `get…` throws (*`find`, `get` and `list`*). An id an input refers to that isn't there, such as the prescription an order is registered from, is a refused input of that field.
+- **Every other exception answers a 500**, such as an `IllegalStateException` for a broken invariant.
+- **The web adapter turns each category into a response**, in `ProblemDetailsAdvice` (`adapter.in.web.rest`), with a handler per category. It needs no rule of its own in `ArchitectureTest`: the web adapters' allow-list holds it.
 
 ## The composition root
 
