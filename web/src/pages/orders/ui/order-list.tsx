@@ -6,8 +6,7 @@ export function OrderList() {
 	if (query.isPending) {
 		return <p className="text-slate-600">Carregando…</p>;
 	}
-	// TODO(#85): say what went wrong, once the API decides what a problem
-	// tells a person.
+	// TODO(#182): say whether the API failed or wasn't reached.
 	if (query.isError) {
 		return (
 			<p role="alert" className="text-red-700">

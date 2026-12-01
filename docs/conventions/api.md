@@ -16,6 +16,7 @@ How `api/openapi.yaml` is written, and how the backend's web adapter meets it. T
 
 - **A tag is the plural noun of the collection its operations serve**: `users`. A collection takes the plural, as in resource paths ([AIP-122](https://google.aip.dev/122)), and the backend's generator names the interface after the tag: `UsersApi`.
 - **A schema is named after what it holds, in the glossary's terms**: `Pharmacy`, or `SignedInUser`, the glossary's user with a qualifier that says which one. A qualifier that names a shape instead, such as `Summary` or `Detail`, belongs beside a second shape of the same thing, to tell the two apart. Alone, it says another shape exists when none does: a misleading name, which [author-values.md](author-values.md) counts as a defect.
+- **A problem schema is named after its `type`**: `/problems/<category>` is `<Category>Problem`, as `/problems/invalid-input` is `InvalidInputProblem` and `/problems/not-found` is `NotFoundProblem`. One word then names a category in its `type`, its schema and `core`'s exception ([hexagonal.md](hexagonal.md)). `Problem`, which pins no `type`, keeps RFC 9457's name, and a shared response takes its status's, as `BadRequest` and `NotFound` do.
 
 ## The generated code
 
@@ -24,7 +25,24 @@ How `api/openapi.yaml` is written, and how the backend's web adapter meets it. T
 
 ## Errors
 
-**An error answers `application/problem+json` with the spec's `Problem` schema**, RFC 9457's problem details written flat, as ADR 0006 says. `ProblemDetailsAdvice` writes every problem body in it, and an HTTP-seam test that gets one back holds it to the spec. How errors are coded and grouped is #85's to decide.
+How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes.md) defines, and how the web adapter writes them. An error answers `application/problem+json` with RFC 9457's problem details, each schema written flat, as ADR 0006 says.
+
+- **Three problem schemas, each on a shared response.** `InvalidInputProblem` and `NotFoundProblem` join the spec in the change that brings the first operation answering each.
+
+  | Schema | Holds | Shared response |
+  | --- | --- | --- |
+  | `Problem` | RFC 9457's five members, `type`, `title`, `status`, `detail` and `instance`, for a problem with no `type`: Spring's own, and the 500 | `InternalServerError` |
+  | `InvalidInputProblem` | the five, a required `type` pinned to `/problems/invalid-input`, and a required `errors`, each entry a `FieldError` of `field` and `code`, the codes one `enum`, `FieldErrorCode` | `BadRequest`, for 400 |
+  | `NotFoundProblem` | the five, a required `type` pinned to `/problems/not-found`, and a required `code`, an `enum` | `NotFound`, for 404 |
+
+- **A refused input's 400 is declared as `InvalidInputProblem` on `BadRequest`**, not as `Problem` with an optional `errors`, which every problem response would then allow. Spring's other 400s, below, are `Problem`s, which `BadRequest` leaves out: Spring answers one when it can't read or bind a request's body, and the tests' spec validator fails such a request whatever its answer, except an integer past Java's range where the spec gives no `format`.
+- **A code a change adds goes in its schema's `enum`.** The web app knows the codes through the TypeScript types Orval writes from it, and builds what a person reads from them, in Portuguese, never from a body's `title` or `detail`.
+- **The spec's schema refuses what its validation states exactly: presence and length.** Each refusal answers an entry. "Not blank" stays with the domain, since the generated Java reads a `pattern` as a full match and the tests' spec validator reads it as a search, so `pattern: '\S'` refuses "Ana Lima" in the app and passes it in the tests ([hexagonal.md](hexagonal.md) has the domain refuse an input whatever the schema checked).
+- **A missing required part or parameter answers an entry**, `REQUIRED` for its field, as a missing JSON property does. A parameter is a query parameter, or a multipart text field, which the generator binds as `@RequestParam`. Spring raises its missing-part and missing-parameter exceptions before validation, and the advice handles them to write the entry, a departure from Spring's default that ADR 0013 records.
+- **Spring's other refusals keep Spring's problem**, a `Problem` with Spring's `title` and `detail` and no entry: 400 for an unreadable body, a JSON type Jackson can't read or a value outside an enum, 413 for an upload over the container's limit, 415 for a media type the operation doesn't take.
+- **The container's upload limit sits above the domain's size rule**, so a file over the domain's limit reaches the domain and answers an entry. `spring.servlet.multipart.max-file-size` and `max-request-size` go in `backend/app/src/main/resources/application.yml`: under Spring Boot's defaults, 1 MB a file and 10 MB a request, a larger file never reaches the controller.
+- **`ProblemDetailsAdvice`, in `adapter.in.web.rest`, writes every problem body**: a refused input as `InvalidInputProblem`, whether the spec's schema, Spring's missing-part or missing-parameter exception or `core` refused it; `core`'s not-found as `NotFoundProblem`; and every other exception as `Problem`. Each of `core`'s categories has a handler of its own ([hexagonal.md](hexagonal.md)). A problem the application raises carries no `detail`, no body carries an exception's message, and none sets `instance` until #43 decides which member carries a request's id.
+- **An HTTP-seam test that gets a problem back holds its body to the spec**, since the generated interfaces type only the success response.
 
 ## Sources
 
