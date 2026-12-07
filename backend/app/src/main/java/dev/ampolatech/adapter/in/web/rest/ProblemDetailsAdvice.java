@@ -18,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -74,6 +75,22 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request) {
     return invalidInput(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED);
+  }
+
+  /**
+   * Answers a multipart body Spring can't read, such as one cut short, with a 400 that carries no
+   * detail, as Spring answers any other unreadable body with a 400. An upload over the container's
+   * limit is a subclass with a handler of its own in the superclass, so it keeps its 413.
+   */
+  @ExceptionHandler(MultipartException.class)
+  @Nullable ResponseEntity<Object> handleUnreadableMultipart(
+      MultipartException exception, WebRequest request) {
+    return handleExceptionInternal(
+        exception,
+        ProblemDetail.forStatus(HttpStatus.BAD_REQUEST),
+        new HttpHeaders(),
+        HttpStatus.BAD_REQUEST,
+        request);
   }
 
   @Override
