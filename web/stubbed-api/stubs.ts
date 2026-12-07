@@ -8,6 +8,12 @@ import type {
 // against a model Orval generates: "Typed stubs" in
 // docs/conventions/testing.md says why.
 
+export const salesAgent = {
+	name: "Joana Exemplo",
+	roles: ["SALES_AGENT"],
+	pharmacy: { name: "Farmácia Exemplo" },
+} satisfies SignedInUser;
+
 export const pharmacistAndSalesAgent = {
 	name: "Ana Lima",
 	roles: ["PHARMACIST", "SALES_AGENT"],
@@ -27,6 +33,16 @@ export const noRole = {
 } satisfies SignedInUser;
 
 export const noOrders = [] satisfies Order[];
+
+export const oneOrder = [
+	{
+		id: "5f0c7a2e-3b1d-4c8a-9e6f-2a7b8c9d0e1f",
+		patientName: "Maria Paciente",
+		doctorName: "Dr. Paulo Médico",
+		registeredAt: "2026-11-28T22:13:00Z",
+		registeredBy: { name: "Joana Exemplo" },
+	},
+] satisfies Order[];
 
 export const serverError = {
 	title: "Internal Server Error",
