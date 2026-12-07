@@ -1,10 +1,16 @@
 package dev.ampolatech;
 
 import dev.ampolatech.application.OrderApplicationService;
+import dev.ampolatech.application.PrescriptionApplicationService;
 import dev.ampolatech.application.UserApplicationService;
+import dev.ampolatech.domain.PrescriptionId;
+import dev.ampolatech.port.out.MediaTypeDetectionPort;
 import dev.ampolatech.port.out.OrderRepositoryPort;
 import dev.ampolatech.port.out.PharmacyRepositoryPort;
+import dev.ampolatech.port.out.PrescriptionRepositoryPort;
 import dev.ampolatech.port.out.UserRepositoryPort;
+import java.time.Clock;
+import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,10 +18,23 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 class ApplicationServiceConfiguration {
 
+  /** The one clock every application service reads the time from. */
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
+  }
+
   @Bean
   OrderApplicationService orderApplicationService(
       OrderRepositoryPort orders, UserRepositoryPort users) {
     return new OrderApplicationService(orders, users);
+  }
+
+  @Bean
+  PrescriptionApplicationService prescriptionApplicationService(
+      PrescriptionRepositoryPort prescriptions, MediaTypeDetectionPort mediaTypes, Clock clock) {
+    return new PrescriptionApplicationService(
+        prescriptions, mediaTypes, clock, () -> PrescriptionId.of(UUID.randomUUID()));
   }
 
   @Bean
