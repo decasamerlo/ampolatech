@@ -7,6 +7,11 @@ import dev.ampolatech.TestMultipart.FilePart;
 import dev.ampolatech.domain.Actor;
 import dev.ampolatech.domain.Pharmacy;
 import dev.ampolatech.domain.Role;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -22,6 +27,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.skyscreamer.jsonassert.JSONAssert;
+import org.skyscreamer.jsonassert.JSONCompareMode;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -38,6 +46,8 @@ class RegisterPrescriptionTest extends HttpSeamTest {
   private final JdbcClient owner = TestDatabase.owner();
 
   @TestBean private Clock clock;
+
+  @LocalServerPort private int port;
 
   static Clock clock() {
     return Clock.fixed(REGISTERED_AT, ZoneOffset.UTC);
@@ -202,6 +212,64 @@ class RegisterPrescriptionTest extends HttpSeamTest {
   }
 
   @Test
+  @DisplayName("should answer a multipart body cut short with a 400 that carries no entry")
+  void should_answer_a_multipart_body_cut_short_with_a_400_that_carries_no_entry()
+      throws Exception {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    byte[] whole =
+        TestMultipart.ofFiles(
+            List.of(new FilePart("receita.pdf", "application/pdf", TestFiles.pdf(2_000))));
+    byte[] cutShort = Arrays.copyOf(whole, whole.length - 500);
+
+    // Sent past the spec's validator, which fails this answer: the spec's 400 declares the refused
+    // input's problem alone, and this 400 is a plain Problem (docs/conventions/api.md).
+    HttpResponse<String> response =
+        sendUnvalidated(TestMultipart.CONTENT_TYPE.toString(), cutShort);
+
+    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(response.headers().firstValue("Content-Type"))
+        .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    JSONAssert.assertEquals(
+        """
+        {"title": "Bad Request", "status": 400}
+        """,
+        response.body(),
+        JSONCompareMode.STRICT);
+    assertThat(prescriptionsOf(primavera)).isEmpty();
+    assertThat(prescriptionsOf(horizonte)).isEmpty();
+  }
+
+  @Test
+  @DisplayName("should answer a multipart body with no boundary with a 400 that carries no entry")
+  void should_answer_a_multipart_body_with_no_boundary_with_a_400_that_carries_no_entry()
+      throws Exception {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    byte[] body =
+        TestMultipart.ofFiles(
+            List.of(new FilePart("receita.pdf", "application/pdf", TestFiles.pdf(2_000))));
+
+    HttpResponse<String> response = sendUnvalidated("multipart/form-data", body);
+
+    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat(response.headers().firstValue("Content-Type"))
+        .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+    JSONAssert.assertEquals(
+        """
+        {"title": "Bad Request", "status": 400}
+        """,
+        response.body(),
+        JSONCompareMode.STRICT);
+    assertThat(prescriptionsOf(primavera)).isEmpty();
+    assertThat(prescriptionsOf(horizonte)).isEmpty();
+  }
+
+  @Test
   @DisplayName("should store nothing for a user signed in for a pharmacy they don't work for")
   void should_store_nothing_for_a_user_signed_in_for_a_pharmacy_they_dont_work_for() {
     var primavera = data.pharmacy("Farmácia Primavera");
@@ -301,6 +369,18 @@ class RegisterPrescriptionTest extends HttpSeamTest {
             """
                 .formatted(field, code),
             JsonCompareMode.STRICT);
+  }
+
+  private HttpResponse<String> sendUnvalidated(String contentType, byte[] body)
+      throws IOException, InterruptedException {
+    HttpRequest request =
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/prescriptions"))
+            .header("Content-Type", contentType)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+            .build();
+    try (HttpClient client = HttpClient.newHttpClient()) {
+      return client.send(request, HttpResponse.BodyHandlers.ofString());
+    }
   }
 
   private record Registered(UUID id) {}
