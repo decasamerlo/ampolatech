@@ -9,7 +9,7 @@ Where the backend's code lives, how its aggregates and ports are written, who im
 | `core` | `domain`, `port.in`, `port.out`, `application` | No module, and one library, Lombok, at compile time only ([ADR 0011](../adr/0011-lombok-in-both-backend-modules.md)) |
 | `app` | the composition root, in the package `dev.ampolatech` itself, and the adapters, in `adapter..` | `core` and the libraries the adapters use |
 
-- **An adapter's package is `adapter.{in,out}.{category}.{implementation}`**: its direction, what it does, and which one it is, such as `adapter.in.web.rest`, `adapter.in.signin.demo` and `adapter.out.persistence.postgresql`. The implementation is written even when it is the only one, so a second never moves the first.
+- **An adapter's package is `adapter.{in,out}.{category}.{implementation}`**: its direction, what it does, and which one it is, such as `adapter.in.web.rest`, `adapter.in.signin.demo`, `adapter.out.persistence.postgresql` and `adapter.out.detection.tika`. The implementation is written even when it is the only one, so a second never moves the first.
 - **The Liquibase changelogs live in `app`'s resources, under `db/postgresql/changelog/`.** The path names the database, not an adapter, because every adapter that uses PostgreSQL shares its schema.
 - **An adapter reaches the application through a port alone.** Only the composition root reaches a service or an adapter.
 - **An adapter turns an aggregate into its own model, or back, in that aggregate's mapper beside it, `{Aggregate}{Category}Mapper`**: `UserPersistenceMapper` turns a `UserEntity` into a `User`, and `PharmacyWebMapper` a `Pharmacy` into a `PharmacyDto`. The mapper is a `@Component` the adapter takes in its constructor, and one whose model holds another aggregate's takes that aggregate's mapper, as `UserWebMapper` takes `PharmacyWebMapper`. Each adapter's conversions then sit in the same kind of place, and a second class that needs one calls it rather than copying it.
@@ -33,7 +33,8 @@ Where the backend's code lives, how its aggregates and ports are written, who im
   - the ports: a driven port written as an abstract class;
   - the web adapters' allow-list: a web adapter holding a `java.sql.Connection`;
   - the sign-in adapters' allow-list: a sign-in adapter holding Boot's `DataSourceBuilder`;
-  - the persistence adapters' allow-list: a persistence adapter holding an `HttpServletRequest`.
+  - the persistence adapters' allow-list: a persistence adapter holding an `HttpServletRequest`;
+  - the detection adapters' allow-list: a detection adapter holding a `java.sql.Connection`.
 
 ## The domain
 
