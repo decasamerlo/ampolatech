@@ -8,6 +8,7 @@ openapi-generator = "7.27.0"
 openapi-request-validator = "3.0.0"
 spotless = "8.10.4"
 google-java-format = "2.0.0"
+tika = "4.2.0"
 
 [libraries]
 spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
@@ -26,6 +27,7 @@ archunit-junit6 = { module = "com.tngtech.archunit:archunit-junit6", version.ref
 openapi-request-validator-spring-web-client = { module = "com.atlassian.oai:openapi-request-validator-spring-web-client", version.ref = "openapi-request-validator" }
 postgresql = { module = "org.postgresql:postgresql" }
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
+tika-core = { module = "org.apache.tika:tika-core", version.ref = "tika" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 spotless-plugin-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
 

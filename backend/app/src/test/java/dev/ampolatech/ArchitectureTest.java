@@ -40,6 +40,8 @@ class ArchitectureTest {
           .definedBy("dev.ampolatech.adapter.in.signin.*..")
           .layer("Persistence adapters")
           .definedBy("dev.ampolatech.adapter.out.persistence.*..")
+          .layer("Detection adapters")
+          .definedBy("dev.ampolatech.adapter.out.detection.*..")
           .layer("Composition root")
           .definedBy("dev.ampolatech")
           .whereLayer("Domain")
@@ -51,6 +53,8 @@ class ArchitectureTest {
           .whereLayer("Sign-in adapters")
           .mayOnlyBeAccessedByLayers("Composition root")
           .whereLayer("Persistence adapters")
+          .mayOnlyBeAccessedByLayers("Composition root")
+          .whereLayer("Detection adapters")
           .mayOnlyBeAccessedByLayers("Composition root")
           .ensureAllClassesAreContainedInArchitecture();
 
@@ -160,4 +164,22 @@ class ArchitectureTest {
               "org.springframework.data.jpa.repository",
               "org.springframework.stereotype",
               "org.springframework.transaction.annotation");
+
+  @ArchTest
+  static final ArchRule detection_adapters_should_use_only_their_allowed_packages =
+      classes()
+          .that()
+          .resideInAPackage("dev.ampolatech.adapter.out.detection..")
+          .should()
+          .onlyDependOnClassesThat()
+          .resideInAnyPackage(
+              "java.lang..",
+              "java.util..",
+              "java.time..",
+              "java.math..",
+              "dev.ampolatech.domain..",
+              "dev.ampolatech.port.out..",
+              "dev.ampolatech.adapter.out.detection..",
+              "org.apache.tika",
+              "org.springframework.stereotype");
 }
