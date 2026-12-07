@@ -21,7 +21,7 @@ How `api/openapi.yaml` is written, and how the backend's web adapter meets it. T
 ## The generated code
 
 - **A schema takes the bare name, and its Java model adds `Dto`**: `Pharmacy` in the spec, `PharmacyDto` in the backend (`modelNameSuffix` in `backend/app/build.gradle.kts`). The suffix is the backend's: it keeps a Java model from sharing a simple name with a domain type, such as `Pharmacy`. A client sees the bare name.
-- **The web adapter's mapper turns a domain enum into its model with an exhaustive `switch`** ([hexagonal.md](hexagonal.md) says where the mapper sits), and the generator maps no schema to a domain type (`schemaMappings`, `importMappings`, `typeMappings`). A constant the domain adds then fails the compile until someone decides what the API says about it, and renaming a domain constant leaves the API as it was.
+- **The web adapter's mapper turns a domain enum into its model with an exhaustive `switch`** ([hexagonal.md](hexagonal.md) says where the mapper sits), and the generator maps no schema to a domain type (`schemaMappings`, `importMappings`, `typeMappings`). A constant the domain adds then fails the compile until someone decides what the API says about it, and renaming a domain constant leaves the API as it was. `ProblemDetailsAdvice` holds the same `switch` for a refused input's code, since it writes every problem body and a refusal belongs to no aggregate's mapper.
 
 ## Errors
 
@@ -31,7 +31,7 @@ How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes
 
   | Schema | Holds | Shared response |
   | --- | --- | --- |
-  | `Problem` | RFC 9457's five members, `type`, `title`, `status`, `detail` and `instance`, for a problem with no `type`: Spring's own, and the 500 | `InternalServerError` |
+  | `Problem` | RFC 9457's five members, `type`, `title`, `status`, `detail` and `instance`, for a problem with no `type`: Spring's own, and the 500 | `InternalServerError`, and `ContentTooLarge`, for 413 |
   | `InvalidInputProblem` | the five, a required `type` pinned to `/problems/invalid-input`, and a required `errors`, each entry a `FieldError` of `field` and `code`, the codes one `enum`, `FieldErrorCode` | `BadRequest`, for 400 |
   | `NotFoundProblem` | the five, a required `type` pinned to `/problems/not-found`, and a required `code`, an `enum` | `NotFound`, for 404 |
 
@@ -39,6 +39,7 @@ How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes
 - **A code a change adds goes in its schema's `enum`.** The web app knows the codes through the TypeScript types Orval writes from it, and builds what a person reads from them, in Portuguese, never from a body's `title` or `detail`.
 - **The spec's schema refuses what its validation states exactly: presence and length.** Each refusal answers an entry. "Not blank" stays with the domain, since the generated Java reads a `pattern` as a full match and the tests' spec validator reads it as a search, so `pattern: '\S'` refuses "Ana Lima" in the app and passes it in the tests ([hexagonal.md](hexagonal.md) has the domain refuse an input whatever the schema checked).
 - **A missing required part or parameter answers an entry**, `REQUIRED` for its field, as a missing JSON property does. A parameter is a query parameter, or a multipart text field, which the generator binds as `@RequestParam`. Spring raises its missing-part and missing-parameter exceptions before validation, and the advice handles them to write the entry, a departure from Spring's default that ADR 0013 records.
+- **A refusal of one element of a list names the element by its position**, counting from 0, after the list's name: `files[1]` is the second `files` part of a request. `core` writes that name ([hexagonal.md](hexagonal.md)), so the domain's list is named as the request's is.
 - **Spring's other refusals keep Spring's problem**, a `Problem` with Spring's `title` and `detail` and no entry: 400 for an unreadable body, a JSON type Jackson can't read or a value outside an enum, 413 for an upload over the container's limit, 415 for a media type the operation doesn't take.
 - **The container's upload limit sits above the domain's size rule**, so a file over the domain's limit reaches the domain and answers an entry. `spring.servlet.multipart.max-file-size` and `max-request-size` go in `backend/app/src/main/resources/application.yml`: under Spring Boot's defaults, 1 MB a file and 10 MB a request, a larger file never reaches the controller.
 - **`ProblemDetailsAdvice`, in `adapter.in.web.rest`, writes every problem body**: a refused input as `InvalidInputProblem`, whether the spec's schema, Spring's missing-part or missing-parameter exception or `core` refused it; `core`'s not-found as `NotFoundProblem`; and every other exception as `Problem`. Each of `core`'s categories has a handler of its own ([hexagonal.md](hexagonal.md)). A problem the application raises carries no `detail`, no body carries an exception's message, and none sets `instance` until #43 decides which member carries a request's id.

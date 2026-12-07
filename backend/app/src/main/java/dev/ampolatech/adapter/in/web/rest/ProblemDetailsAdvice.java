@@ -1,7 +1,12 @@
 package dev.ampolatech.adapter.in.web.rest;
 
+import dev.ampolatech.adapter.in.web.rest.model.FieldErrorCodeDto;
+import dev.ampolatech.adapter.in.web.rest.model.FieldErrorDto;
+import dev.ampolatech.adapter.in.web.rest.model.InvalidInputProblemDto;
 import dev.ampolatech.adapter.in.web.rest.model.ProblemDto;
+import dev.ampolatech.domain.InvalidInputException;
 import java.net.URI;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -13,12 +18,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Writes every problem-details body (RFC 9457) that Spring MVC answers as the spec's {@code
- * Problem}. The generated interfaces type only the success response, so the HTTP-seam tests hold
- * these bodies to the spec (ADR 0006).
+ * Writes every problem-details body (RFC 9457): a refused input as the spec's {@code
+ * InvalidInputProblem}, and every other problem as its {@code Problem} (ADR 0013). The generated
+ * interfaces type only the success response, so the HTTP-seam tests hold these bodies to the spec
+ * (ADR 0006).
  */
 @RestControllerAdvice
 @Slf4j
@@ -37,6 +44,36 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         new HttpHeaders(),
         HttpStatus.INTERNAL_SERVER_ERROR,
         request);
+  }
+
+  @ExceptionHandler(InvalidInputException.class)
+  ResponseEntity<Object> handleInvalidInput(InvalidInputException refused) {
+    return invalidInput(refused.field(), fieldErrorCode(refused.code()));
+  }
+
+  // Each constant written out rather than read with FieldErrorCodeDto.valueOf, so a code the domain
+  // adds fails the compile here until someone decides what the API says about it, and renaming one
+  // leaves the API's value as it is.
+  private static FieldErrorCodeDto fieldErrorCode(InvalidInputException.Code code) {
+    return switch (code) {
+      case EMPTY -> FieldErrorCodeDto.EMPTY;
+      case BLANK_NAME -> FieldErrorCodeDto.BLANK_NAME;
+      case TOO_LARGE -> FieldErrorCodeDto.TOO_LARGE;
+      case UNSUPPORTED_TYPE -> FieldErrorCodeDto.UNSUPPORTED_TYPE;
+    };
+  }
+
+  /**
+   * Answers a missing required part as a refused input, where Spring's own answer is a 400 with no
+   * entry (ADR 0013).
+   */
+  @Override
+  protected ResponseEntity<Object> handleMissingServletRequestPart(
+      MissingServletRequestPartException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    return invalidInput(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED);
   }
 
   @Override
@@ -61,5 +98,20 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
 
   private static @Nullable String uriReference(@Nullable URI uri) {
     return uri == null ? null : uri.toString();
+  }
+
+  // A problem the application raises carries no detail and no instance (ADR 0013).
+  private static ResponseEntity<Object> invalidInput(String field, FieldErrorCodeDto code) {
+    var problem =
+        new InvalidInputProblemDto(
+            InvalidInputProblemDto.TypeEnum._PROBLEMS_INVALID_INPUT,
+            HttpStatus.BAD_REQUEST.getReasonPhrase(),
+            HttpStatus.BAD_REQUEST.value(),
+            null,
+            null,
+            List.of(new FieldErrorDto(field, code)));
+    return ResponseEntity.badRequest()
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problem);
   }
 }
