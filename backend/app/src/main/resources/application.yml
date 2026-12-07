@@ -11,6 +11,14 @@ spring:
     change-log: classpath:db/postgresql/changelog/db.changelog-master.yaml
     # Migrations run as the owner, so the runtime role owns nothing.
     user: ampolatech_owner
+  servlet:
+    multipart:
+      # Above the size the domain lets a prescription's file have, so a file
+      # over that reaches the domain and is refused by name, where the
+      # container would answer a 413 that names nothing
+      # (docs/conventions/api.md).
+      max-file-size: 50MB
+      max-request-size: 50MB
   jpa:
     open-in-view: false
     hibernate:
