@@ -41,9 +41,9 @@ How a type in `core`'s `domain` package is written.
 
 - **An aggregate is a record**, as `User` and `Pharmacy` are.
 - **Its compact constructor holds only what is true of every instance, stored ones included**: a component is present, a name isn't blank.
-- **A rule that holds only when an aggregate is registered goes in a static `create(…)` on the record.** Registering is the operation that first creates an aggregate, as #109 registers a prescription, and #8's limit on a prescription file's size is such a rule. The application service calls `create(…)`, and the persistence mapper rebuilds a stored aggregate through the canonical constructor, so a registration rule tightened later leaves stored rows loadable.
+- **A rule that holds only when an aggregate is registered goes in a static `create(…)` on the record.** Registering is the operation that first creates an aggregate, and `Prescription.create(…)`'s limit on a file's size is such a rule. The application service calls `create(…)`, and the persistence mapper rebuilds a stored aggregate through the canonical constructor, so a registration rule tightened later leaves stored rows loadable.
 - **Only review keeps a caller on `create(…)`**, since a record's canonical constructor can't be private: javac refuses it, "attempting to assign stronger access privileges; was public".
-- **A value object is a record that checks in its compact constructor the rules true of every instance.** A rule that holds only when its aggregate is registered, such as #8's limit on a prescription file's size, goes in the aggregate's `create(…)` all the same.
+- **A value object is a record that checks in its compact constructor the rules true of every instance.** A rule that holds only when its aggregate is registered, such as the limit on the size of a `PrescriptionFile`'s content, goes in the aggregate's `create(…)` all the same.
 - **An aggregate's id is `{Aggregate}Id`**, a record over a `UUID` with a static `of(UUID)`, as `UserId` and `PharmacyId` are.
 - **An aggregate refers to another by the other's `{Aggregate}Id`**, as `User` holds a `PharmacyId`, and the persistence adapter's JPA entity maps the reference as a plain `@Column` over the `UUID`, as `UserEntity` maps `pharmacy_id`.
 
