@@ -10,3 +10,7 @@ databaseChangeLog:
       file: db/postgresql/changelog/003-create-app-user-role.sql
   - include:
       file: db/postgresql/changelog/004-create-app-order.sql
+  - include:
+      file: db/postgresql/changelog/005-create-prescription.sql
+  - include:
+      file: db/postgresql/changelog/006-create-prescription-file.sql

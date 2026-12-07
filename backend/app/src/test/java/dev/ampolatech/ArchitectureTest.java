@@ -158,5 +158,6 @@ class ArchitectureTest {
               "jakarta.persistence",
               "lombok",
               "org.springframework.data.jpa.repository",
-              "org.springframework.stereotype");
+              "org.springframework.stereotype",
+              "org.springframework.transaction.annotation");
 }
