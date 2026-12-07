@@ -40,6 +40,7 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 @DisplayName("POST /api/prescriptions")
 class RegisterPrescriptionTest extends HttpSeamTest {
 
+  private static final int MEBIBYTE = 1024 * 1024;
   private static final Instant REGISTERED_AT = Instant.parse("2026-12-07T13:45:00Z");
 
   // No endpoint shows a stored prescription, so the tests read the rows as the database's owner.
@@ -77,6 +78,27 @@ class RegisterPrescriptionTest extends HttpSeamTest {
             new StoredFile(primavera.id().value(), "receita.pdf", "application/pdf", scan),
             new StoredFile(primavera.id().value(), "verso.jpg", "image/jpeg", photo));
     assertThat(prescriptionsOf(horizonte)).isEmpty();
+  }
+
+  @Test
+  @DisplayName("should store two files of 6 MB each")
+  void should_store_two_files_of_6_mb_each() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    byte[] scan = TestFiles.pdf(6 * MEBIBYTE);
+    byte[] photo = TestFiles.jpeg(6 * MEBIBYTE);
+
+    ResponseSpec response =
+        register(
+            new FilePart("receita.pdf", "application/pdf", scan),
+            new FilePart("verso.jpg", "image/jpeg", photo));
+
+    assertThat(filesOf(registeredId(response)))
+        .containsExactly(
+            new StoredFile(primavera.id().value(), "receita.pdf", "application/pdf", scan),
+            new StoredFile(primavera.id().value(), "verso.jpg", "image/jpeg", photo));
   }
 
   @Test
@@ -197,6 +219,10 @@ class RegisterPrescriptionTest extends HttpSeamTest {
             "a file with a blank name",
             new FilePart("   ", "image/jpeg", TestFiles.jpeg(3_000)),
             "BLANK_NAME"),
+        argumentSet(
+            "a file one byte over 10 MB",
+            new FilePart("receita.pdf", "application/pdf", TestFiles.pdf(10 * MEBIBYTE + 1)),
+            "TOO_LARGE"),
         argumentSet(
             "a file that is not a JPEG, a PNG or a PDF",
             new FilePart("receita.gif", "image/gif", TestFiles.gif(3_000)),
