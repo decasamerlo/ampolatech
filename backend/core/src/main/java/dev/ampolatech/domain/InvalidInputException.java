@@ -7,7 +7,8 @@ import java.util.Objects;
  * message carries nothing the input held.
  *
  * <p>A type names the field as far as it knows it. A value object names its own component, and
- * whoever holds the value object in a list names the element by its position instead.
+ * whoever holds the value object in a list names the element by its position instead, as {@link
+ * Prescription#fileField(int)} does.
  */
 public final class InvalidInputException extends RuntimeException {
 
@@ -36,6 +37,10 @@ public final class InvalidInputException extends RuntimeException {
     /** A file has no bytes. */
     EMPTY,
     /** A file's name is blank. */
-    BLANK_NAME
+    BLANK_NAME,
+    /** A file is over the size a prescription is registered with. */
+    TOO_LARGE,
+    /** A file's content is of a type no prescription is registered with. */
+    UNSUPPORTED_TYPE
   }
 }
