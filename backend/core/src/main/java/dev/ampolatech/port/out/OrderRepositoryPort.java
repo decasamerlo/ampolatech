@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * Every method works within the pharmacy it is given: an order of another pharmacy is never listed
- * (ADR 0003).
+ * or stored (ADR 0003).
  */
 public interface OrderRepositoryPort {
 
@@ -15,4 +15,10 @@ public interface OrderRepositoryPort {
    * call to the next.
    */
   List<Order> listNewestFirst(PharmacyId pharmacyId);
+
+  /**
+   * Stores an order the pharmacy registered. It throws an {@link IllegalArgumentException} for an
+   * order of another pharmacy.
+   */
+  void save(Order order, PharmacyId pharmacyId);
 }

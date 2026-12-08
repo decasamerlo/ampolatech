@@ -57,6 +57,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   // leaves the API's value as it is.
   private static FieldErrorCodeDto fieldErrorCode(InvalidInputException.Code code) {
     return switch (code) {
+      case BLANK -> FieldErrorCodeDto.BLANK;
       case EMPTY -> FieldErrorCodeDto.EMPTY;
       case BLANK_NAME -> FieldErrorCodeDto.BLANK_NAME;
       case TOO_LARGE -> FieldErrorCodeDto.TOO_LARGE;
