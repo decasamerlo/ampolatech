@@ -9,9 +9,12 @@ A seam is where a test meets the code: what it calls, and what it treats as the 
 - **The domain types**, for a rule a domain type enforces: a value it refuses, a value it derives, a change it allows. The test calls the type's constructors and methods in the `core` module, with JUnit and AssertJ alone. `core` depends on nothing but Lombok, which works at compile time only ([ADR 0007](../adr/0007-backend-modules.md), [ADR 0011](../adr/0011-lombok-in-both-backend-modules.md)), so a test that needs anything more is testing something other than the domain. `core` also holds the application services, and its tests are still the domain types' alone: a service is tested at the HTTP API.
 - **The HTTP API**, for behaviour that crosses layers: what a client sees, what is stored, who is signed in, and the pharmacy filter of [ADR 0003](../adr/0003-one-instance-for-all-pharmacies.md). Application services and driving adapters are tested here too (below). The test starts the app against PostgreSQL in Testcontainers, with every module real, and calls it only over HTTP. Where no endpoint shows what a request stored, the test reads the rows as the database's owner, through `TestDatabase.owner()`, as `RegisterPrescriptionTest` does. Every response is checked against the API's spec, `api/openapi.yaml` ([ADR 0006](../adr/0006-openapi-contract-first.md)): a status, content type or body the spec doesn't allow fails the test that made the request. The one answer a test checks itself is in *Errors* in [api.md](api.md). #2's *Testing Decisions* list what it covers in the first slice.
 - **The app's start**, for a check that refuses to start the app, which no HTTP call can reach. The test calls `SpringApplication.run` with the profiles and properties under test and checks that the start fails, as `DemoSignInGuardTest` does.
-- **The web app end to end**, for a few journeys in a browser against the real backend, as #2's *Testing Decisions* describe. *The web app end to end* below says what a test there uses.
+- **The web app end to end**, for the journeys that need the real backend, nginx or the sign-in. *The web app end to end* below says what a test there uses.
+- **The web app against a stubbed API**, for what the web app does with an answer: each state of a page, how it words and formats what it shows, and which failures it retries. *The web app against a stubbed API* below says what a test there uses.
 
-`ArchitectureTest`, in `app`, sits outside the four: it checks the backend's layout, where code lives and what it may use ([hexagonal.md](hexagonal.md)), not a behaviour.
+A page state goes to the stubbed API, except one: the state that the only end-to-end test of an endpoint checks, since that test is the only check of what the real backend answers there. So `web/e2e/orders.spec.ts` keeps the empty Orders list, the only check of `/api/orders`, and `web/e2e/signed-in-user.spec.ts` keeps the header's line, the only check of `/api/me`.
+
+`ArchitectureTest`, in `app`, sits outside the five: it checks the backend's layout, where code lives and what it may use ([hexagonal.md](hexagonal.md)), not a behaviour.
 
 ## Domain unit tests
 
@@ -27,12 +30,25 @@ A driving adapter is tested there too, with the framework running: sign-in and t
 
 ## The web app end to end
 
-A browser test, in `web/e2e/`, opens the app at nginx's port with Playwright and checks what a user sees there, through the page alone.
+A browser test, in `web/e2e/`, opens the app at nginx's port with Playwright and checks what a user sees there, through the page alone. It holds the journeys that need the real backend, nginx or the sign-in (*Seams*).
 
 - **The whole stack, fresh.** Playwright's global setup starts `compose.yaml`'s stack on an empty database, on ports of the tests' own and under a Compose project of the checkout's own, `ampolatech-e2e-` followed by a hash of the checkout's path (`web/e2e/stack.ts`), so it runs beside the stack `docker compose up` runs and leaves another checkout's browser-test stack alone. Every checkout's run uses the same ports, so one run goes at a time on a machine: when another Compose project's containers hold the ports, the setup stops before it builds anything, with a message that names that project, its folder and the command that removes it. An agent that meets that message reports the holder and stops: a run may be under way there, and removing another checkout's stack is the author's to decide. The global teardown, which runs after a failed setup too, writes the stack's logs to `web/test-results/stack.log`, then removes the stack, its volume and built images included. Each Docker call the setup and the teardown make has a time limit, 10 minutes on `up --wait`, which builds both images and waits until the app is healthy, and 1 minute on every other: a call past its limit fails the run as any other failure does, with an error that names the call and the limit.
 - **The demo sign-in.** Every test runs as the user the local profile seeds, whom the demo sign-in signs everyone in as, and expects that seed's values.
 - **Two projects, both Chromium**, the engine of the Chrome and Edge [ADR 0001](../adr/0001-hosted-web-app.md) names: Desktop Chrome, and Playwright's Galaxy Tab S9, an Android tablet 640 px wide, until the first pharmacy's tablet model is known.
 - **Run by CI** ([git.md](git.md)), and by hand with `pnpm test:e2e` in `web/`, which needs Docker.
+
+## The web app against a stubbed API
+
+A test in `web/stubbed-api/` opens a route the app's own router serves, such as `/orders`, and answers the app's requests to `/api` in the browser, with Playwright's `page.route`. It checks what a user sees, through the page alone. The options weighed and what the probes found are in #118's closing comment.
+
+- **The built app, with no backend.** `web/playwright.stubbed-api.config.ts` builds the app and serves `web/dist/` with `vite preview`. It has no global setup, so a run needs no Docker.
+- **Typed stubs.** Each answer the spec declares, a problem body included, is a literal in `web/stubbed-api/stubs.ts` typed with `satisfies` against the models Orval generates, so a stub fails `pnpm typecheck` once the spec renames a property or drops a value it holds. A test gives it to the page through the helpers in `web/stubbed-api/api.ts`. An answer the spec doesn't declare, such as a proxy's 502, is the one a test writes inline.
+- **A request no stub answers fails its test**, with the request's method and path. The `test` that `api.ts` exports routes every request to `/api` before the test's own stubs, and Playwright runs the most recently registered matching route first, so that route gets only what no stub took. Without it the request would leave the browser: `vite preview` sends `/api` to the port `web/vite.config.ts` names, where a backend `docker compose up` runs may be listening.
+- **One helper skips the retry waits.** The app tries a failed read 3 more times, about 7 seconds of waits, past the 5 seconds Playwright waits on an assertion. Every test of a failed read opens its page through `openSkippingRetryWaits` in `web/stubbed-api/retry-waits.ts`, which moves the page's clock forward with `page.clock`. No test raises its timeout to wait them out, and none runs the app with a `QueryClient` without retries, which would test something other than the app.
+- **The two projects** *The web app end to end* names, for the same reason.
+- **Run by CI** ([git.md](git.md)), before the browser tests, and by hand with `pnpm test:stubbed-api` in `web/`, which needs no Docker.
+
+A component no route shows, such as a `shared/ui` piece no page renders yet, brings in a component runner: Playwright's `mount` fixture or Vitest Browser Mode.
 
 ## Sources
 

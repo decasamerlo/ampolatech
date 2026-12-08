@@ -10,7 +10,8 @@
 		"check": "biome ci --error-on-warnings .",
 		"check:imports": "depcruise src --config .dependency-cruiser.cjs",
 		"fix": "biome check --write .",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"test:stubbed-api": "playwright test --config playwright.stubbed-api.config.ts"
 	},
 	"dependencies": {
 		"@tanstack/react-query": "5.105.0",

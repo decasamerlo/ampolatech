@@ -42,6 +42,9 @@ CLAUDE.local.md
 # Where the route tree's generator writes while it runs.
 /web/.tanstack/
 
-# Playwright's output: each test's traces and screenshots, and its reports.
+# Playwright's output: each test's traces and screenshots, and its reports,
+# from the browser tests and from the tests against a stubbed API.
 /web/test-results/
 /web/playwright-report/
+/web/stubbed-api-results/
+/web/stubbed-api-report/

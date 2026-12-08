@@ -68,6 +68,16 @@ A run leaves its record in two folders, which the next run replaces:
 
 Each Docker call the run makes has a time limit: 10 minutes on `docker compose up --wait`, which builds both images and waits until the app is healthy, and 1 minute on every other. A call past its limit is stopped and fails the run as any other failure does, with an error that names the call and the limit.
 
+## Test against a stubbed API
+
+With the same Chromium, and no Docker:
+
+```bash
+pnpm test:stubbed-api
+```
+
+It runs the tests in `stubbed-api/`: it builds the app into `dist/`, serves it with `vite preview`, and each test answers the app's requests to `/api` in the browser. [testing.md](../docs/conventions/testing.md) says what a test there uses. A run leaves its record in `stubbed-api-results/`, each failed test's trace, and `stubbed-api-report/`, the HTML report, which `pnpm exec playwright show-report stubbed-api-report` opens; the next run replaces both.
+
 ## Generated code
 
 `pnpm generate` writes two things, and neither is committed (ADR 0006):
