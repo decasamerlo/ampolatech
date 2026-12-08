@@ -12,7 +12,7 @@ A seam is where a test meets the code: what it calls, and what it treats as the 
 - **The web app end to end**, for the journeys that need the real backend, nginx or the sign-in. *The web app end to end* below says what a test there uses.
 - **The web app against a stubbed API**, for what the web app does with an answer: each state of a page, how it words and formats what it shows, and which failures it retries. *The web app against a stubbed API* below says what a test there uses.
 
-A page state goes to the stubbed API, except one: the state that the only end-to-end test of an endpoint checks, since that test is the only check of what the real backend answers there. So `web/e2e/orders.spec.ts` keeps the empty Orders list, the only check of `/api/orders`, and `web/e2e/signed-in-user.spec.ts` keeps the header's line, the only check of `/api/me`.
+A page state goes to the stubbed API, except one: the state that the only end-to-end test of an endpoint checks, since that test is the only check of what the real backend answers there. So `web/e2e/orders.spec.ts`, the journey that registers an order, keeps the Orders list showing that order, the only check of `/api/orders`, while the empty list is the stubbed API's; and `web/e2e/signed-in-user.spec.ts` keeps the header's line, the only check of `/api/me`.
 
 `ArchitectureTest`, in `app`, sits outside the five: it checks the backend's layout, where code lives and what it may use ([hexagonal.md](hexagonal.md)), not a behaviour.
 

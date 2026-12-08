@@ -1,5 +1,5 @@
 import { answer, expect, holdPending, test } from "./api";
-import { oneOrder, salesAgent } from "./stubs";
+import { noOrders, oneOrder, salesAgent } from "./stubs";
 
 test("the orders page says it is loading while the orders are read", async ({
 	page,
@@ -53,3 +53,18 @@ for (const { timezoneId, shown } of [
 		});
 	});
 }
+
+test("the orders page says the pharmacy has no orders yet", async ({
+	page,
+}) => {
+	await answer(page, "GET /api/me", salesAgent);
+	await answer(page, "GET /api/orders", noOrders);
+
+	await page.goto("/orders");
+
+	await expect(
+		page.getByRole("main").getByText("Nenhum pedido registrado ainda.", {
+			exact: true,
+		}),
+	).toBeVisible();
+});
