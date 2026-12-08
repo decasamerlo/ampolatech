@@ -2,8 +2,10 @@ package dev.ampolatech.adapter.out.persistence.postgresql;
 
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.Prescription;
+import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.port.out.PrescriptionRepositoryPort;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -42,5 +44,13 @@ class PrescriptionPostgresqlRepository implements PrescriptionRepositoryPort {
   @Override
   public boolean existsById(PrescriptionId id, PharmacyId pharmacyId) {
     return prescriptions.existsByIdAndPharmacyId(id.value(), pharmacyId.value());
+  }
+
+  @Override
+  public Optional<PrescriptionFile> findFile(
+      PrescriptionId id, int position, PharmacyId pharmacyId) {
+    return files
+        .findByPrescriptionIdAndPositionAndPharmacyId(id.value(), position, pharmacyId.value())
+        .map(mapper::toDomainFile);
   }
 }

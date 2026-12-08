@@ -3,8 +3,10 @@ package dev.ampolatech.adapter.in.web.rest;
 import dev.ampolatech.adapter.in.web.rest.model.FieldErrorCodeDto;
 import dev.ampolatech.adapter.in.web.rest.model.FieldErrorDto;
 import dev.ampolatech.adapter.in.web.rest.model.InvalidInputProblemDto;
+import dev.ampolatech.adapter.in.web.rest.model.NotFoundProblemDto;
 import dev.ampolatech.adapter.in.web.rest.model.ProblemDto;
 import dev.ampolatech.domain.InvalidInputException;
+import dev.ampolatech.domain.NotFoundException;
 import java.lang.reflect.RecordComponent;
 import java.net.URI;
 import java.util.Arrays;
@@ -29,9 +31,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Writes every problem-details body (RFC 9457): a refused input as the spec's {@code
- * InvalidInputProblem}, and every other problem as its {@code Problem} (ADR 0013). The generated
- * interfaces type only the success response, so the HTTP-seam tests hold these bodies to the spec
- * (ADR 0006).
+ * InvalidInputProblem}, a not-found as its {@code NotFoundProblem}, and every other problem as its
+ * {@code Problem} (ADR 0013). The generated interfaces type only the success response, so the
+ * HTTP-seam tests hold these bodies to the spec (ADR 0006).
  */
 @RestControllerAdvice
 @Slf4j
@@ -72,6 +74,31 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       case BLANK_NAME -> FieldErrorCodeDto.BLANK_NAME;
       case TOO_LARGE -> FieldErrorCodeDto.TOO_LARGE;
       case UNSUPPORTED_TYPE -> FieldErrorCodeDto.UNSUPPORTED_TYPE;
+    };
+  }
+
+  // A problem the application raises carries no detail and no instance (ADR 0013).
+  @ExceptionHandler(NotFoundException.class)
+  ResponseEntity<Object> handleNotFound(NotFoundException notFound) {
+    var problem =
+        new NotFoundProblemDto(
+            NotFoundProblemDto.TypeEnum._PROBLEMS_NOT_FOUND,
+            HttpStatus.NOT_FOUND.getReasonPhrase(),
+            HttpStatus.NOT_FOUND.value(),
+            null,
+            null,
+            notFoundCode(notFound.code()));
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problem);
+  }
+
+  // Each constant written out, as in fieldErrorCode.
+  private static NotFoundProblemDto.CodeEnum notFoundCode(NotFoundException.Code code) {
+    return switch (code) {
+      case ORDER_NOT_FOUND -> NotFoundProblemDto.CodeEnum.ORDER_NOT_FOUND;
+      case PRESCRIPTION_NOT_FOUND -> NotFoundProblemDto.CodeEnum.PRESCRIPTION_NOT_FOUND;
+      case FILE_NOT_FOUND -> NotFoundProblemDto.CodeEnum.FILE_NOT_FOUND;
     };
   }
 

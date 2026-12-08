@@ -1,9 +1,11 @@
 package dev.ampolatech.adapter.out.persistence.postgresql;
 
 import dev.ampolatech.domain.Order;
+import dev.ampolatech.domain.OrderId;
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.port.out.OrderRepositoryPort;
 import java.util.List;
+import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,11 @@ class OrderPostgresqlRepository implements OrderRepositoryPort {
 
   private final SpringDataOrderRepository springData;
   private final OrderPersistenceMapper mapper;
+
+  @Override
+  public Optional<Order> findById(OrderId id, PharmacyId pharmacyId) {
+    return springData.findByIdAndPharmacyId(id.value(), pharmacyId.value()).map(mapper::toDomain);
+  }
 
   // Orders registered at the same instant come by id, so the list's order never changes between
   // two reads.
