@@ -47,6 +47,7 @@ How a type in `core`'s `domain` package is written.
 - **A value object is a record that checks in its compact constructor the rules true of every instance.** A rule that holds only when its aggregate is registered, such as the limit on the size of a `PrescriptionFile`'s content, goes in the aggregate's `create(…)` all the same.
 - **An aggregate's id is `{Aggregate}Id`**, a record over a `UUID` with a static `of(UUID)`, as `UserId` and `PharmacyId` are.
 - **An aggregate refers to another by the other's `{Aggregate}Id`**, as `User` holds a `PharmacyId`, and the persistence adapter's JPA entity maps the reference as a plain `@Column` over the `UUID`, as `UserEntity` maps `pharmacy_id`.
+- **A reference an aggregate may lack is an `Optional<{Aggregate}Id>` component**, as `Order` holds the prescription it was registered from, never a null. The JPA entity maps it as a nullable `@Column`, and the mapper turns a null into an empty `Optional`.
 
 **The first aggregate that changes after it is registered becomes a class**, most likely a user or a pharmacy being renamed: a private constructor, `create(…)` for a new one and `reconstitute(…)` for a stored one. Entities and domain services wait for that aggregate, or for the first aggregate that holds an entity.
 

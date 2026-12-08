@@ -231,9 +231,10 @@ components:
           $ref: "#/components/schemas/FieldErrorCode"
     FieldErrorCode:
       description: >-
-        The rule a refused field broke. REQUIRED: the field is missing. EMPTY:
-        a file has no bytes. BLANK_NAME: a file's name is blank. TOO_LARGE: a
-        file is over the size its operation takes. UNSUPPORTED_TYPE: a file's
-        content is of a type its operation doesn't take.
+        The rule a refused field broke. REQUIRED: the field is missing. BLANK:
+        a name is empty or holds whitespace alone. EMPTY: a file has no bytes.
+        BLANK_NAME: a file's name is blank. TOO_LARGE: a file is over the size
+        its operation takes. UNSUPPORTED_TYPE: a file's content is of a type
+        its operation doesn't take.
       type: string
-      enum: [REQUIRED, EMPTY, BLANK_NAME, TOO_LARGE, UNSUPPORTED_TYPE]
+      enum: [REQUIRED, BLANK, EMPTY, BLANK_NAME, TOO_LARGE, UNSUPPORTED_TYPE]

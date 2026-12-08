@@ -14,3 +14,5 @@ databaseChangeLog:
       file: db/postgresql/changelog/005-create-prescription.sql
   - include:
       file: db/postgresql/changelog/006-create-prescription-file.sql
+  - include:
+      file: db/postgresql/changelog/007-add-app-order-prescription-id.sql

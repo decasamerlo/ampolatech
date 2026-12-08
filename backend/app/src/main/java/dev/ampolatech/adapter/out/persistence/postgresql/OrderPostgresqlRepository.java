@@ -26,4 +26,19 @@ class OrderPostgresqlRepository implements OrderRepositoryPort {
         .map(mapper::toDomain)
         .toList();
   }
+
+  @Override
+  public void save(Order order, PharmacyId pharmacyId) {
+    if (!order.pharmacyId().equals(pharmacyId)) {
+      throw new IllegalArgumentException(
+          "Order "
+              + order.id().value()
+              + " is of pharmacy "
+              + order.pharmacyId().value()
+              + ", not of pharmacy "
+              + pharmacyId.value());
+    }
+
+    springData.save(mapper.toEntity(order));
+  }
 }

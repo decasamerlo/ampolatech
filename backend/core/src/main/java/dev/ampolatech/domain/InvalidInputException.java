@@ -34,6 +34,8 @@ public final class InvalidInputException extends RuntimeException {
 
   /** The rule a refused field broke. */
   public enum Code {
+    /** A name is empty or holds whitespace alone. */
+    BLANK,
     /** A file has no bytes. */
     EMPTY,
     /** A file's name is blank. */
