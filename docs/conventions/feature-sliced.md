@@ -12,7 +12,7 @@ Five **layers**, from the top. Each imports only the layers below it.
 | `pages` | A slice per screen, such as `pages/orders`. A composition one screen uses stays in its page. |
 | `features` | A slice per interaction, such as `features/register-order`. A composition reused across pages goes here. |
 | `entities` | A slice per domain noun, such as `entities/order`. |
-| `shared` | `api/`: the mutator, the generated client and its zod schemas (*Generated code*). |
+| `shared` | `api/`: the mutator, the generated client and its zod schemas (*Generated code*). `ui/`: the components no slice owns, shadcn's among them, each set up by hand from its source with the `cn` helper beside it. |
 
 - **A layer arrives with its first slice**: `src/` holds no empty `features/` or `entities/`.
 - **The method's `widgets` layer is left out** (ADR 0012). A block of UI that would go there goes where the table puts a composition.
