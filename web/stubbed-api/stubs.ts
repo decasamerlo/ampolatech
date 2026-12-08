@@ -1,6 +1,10 @@
 import type {
+	BadRequestResponse,
+	ContentTooLargeResponse,
+	FieldError,
 	InternalServerErrorResponse,
 	Order,
+	Prescription,
 	SignedInUser,
 } from "../src/shared/api/generated/model";
 
@@ -48,3 +52,30 @@ export const serverError = {
 	title: "Internal Server Error",
 	status: 500,
 } satisfies InternalServerErrorResponse;
+
+export const registeredOrder = {
+	id: "8b1d3f4a-6c2e-4a9b-b7d5-1e3f5a7c9d2b",
+	patientName: "Marina Duarte",
+	doctorName: "Dr. Paulo Reis",
+	registeredAt: "2026-12-07T13:45:00Z",
+	registeredBy: { name: "Joana Exemplo" },
+} satisfies Order;
+
+export const registeredPrescription = {
+	id: "3c7e9a1b-5d2f-4e8a-9b6c-0d4f2a8e6c1b",
+} satisfies Prescription;
+
+/** A refused input, with an entry for each field refused. */
+export function refused(...errors: FieldError[]) {
+	return {
+		type: "/problems/invalid-input",
+		title: "Bad Request",
+		status: 400,
+		errors,
+	} satisfies BadRequestResponse;
+}
+
+export const contentTooLarge = {
+	title: "Content Too Large",
+	status: 413,
+} satisfies ContentTooLargeResponse;

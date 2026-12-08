@@ -2,3 +2,30 @@
    every layer. Without a source, Tailwind reads the files under web/ for
    them, its docs and configs included. */
 @import "tailwindcss" source("..");
+
+/* The colours shadcn's components in src/shared/ui/ are written with, as
+   its slate theme sets them. The app has no dark mode, so its dark values
+   and its dark: variants are left out. */
+@theme {
+	--color-background: oklch(1 0 0);
+	--color-foreground: oklch(0.129 0.042 264.695);
+	--color-primary: oklch(0.208 0.042 265.755);
+	--color-primary-foreground: oklch(0.984 0.003 247.858);
+	--color-secondary: oklch(0.968 0.007 247.896);
+	--color-secondary-foreground: oklch(0.208 0.042 265.755);
+	--color-muted-foreground: oklch(0.554 0.046 257.417);
+	--color-accent: oklch(0.968 0.007 247.896);
+	--color-accent-foreground: oklch(0.208 0.042 265.755);
+	--color-destructive: oklch(0.577 0.245 27.325);
+	--color-border: oklch(0.929 0.013 255.508);
+	--color-input: oklch(0.929 0.013 255.508);
+	--color-ring: oklch(0.704 0.04 256.788);
+}
+
+/* shadcn's theme gives a border with no colour of its own the border token,
+   as its outline button has; Tailwind would give it the text's colour. */
+@layer base {
+	* {
+		@apply border-border;
+	}
+}
