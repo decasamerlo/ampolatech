@@ -2,6 +2,7 @@ package dev.ampolatech.adapter.out.persistence.postgresql;
 
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.Prescription;
+import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.port.out.PrescriptionRepositoryPort;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -36,5 +37,10 @@ class PrescriptionPostgresqlRepository implements PrescriptionRepositoryPort {
 
     prescriptions.save(mapper.toEntity(prescription));
     files.saveAll(mapper.toFileEntities(prescription));
+  }
+
+  @Override
+  public boolean existsById(PrescriptionId id, PharmacyId pharmacyId) {
+    return prescriptions.existsByIdAndPharmacyId(id.value(), pharmacyId.value());
   }
 }

@@ -3,6 +3,7 @@ package dev.ampolatech;
 import dev.ampolatech.application.OrderApplicationService;
 import dev.ampolatech.application.PrescriptionApplicationService;
 import dev.ampolatech.application.UserApplicationService;
+import dev.ampolatech.domain.OrderId;
 import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.port.out.MediaTypeDetectionPort;
 import dev.ampolatech.port.out.OrderRepositoryPort;
@@ -26,8 +27,12 @@ class ApplicationServiceConfiguration {
 
   @Bean
   OrderApplicationService orderApplicationService(
-      OrderRepositoryPort orders, UserRepositoryPort users) {
-    return new OrderApplicationService(orders, users);
+      OrderRepositoryPort orders,
+      UserRepositoryPort users,
+      PrescriptionRepositoryPort prescriptions,
+      Clock clock) {
+    return new OrderApplicationService(
+        orders, users, prescriptions, clock, () -> OrderId.of(UUID.randomUUID()));
   }
 
   @Bean

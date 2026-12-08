@@ -1,0 +1,31 @@
+package dev.ampolatech.port.in;
+
+import dev.ampolatech.domain.Actor;
+import dev.ampolatech.domain.Order;
+import dev.ampolatech.domain.PrescriptionId;
+import dev.ampolatech.domain.User;
+import java.util.Objects;
+import java.util.Optional;
+
+public interface RegisterOrderUseCase {
+
+  /**
+   * Registers an order for the actor's pharmacy. It refuses a blank name, and a prescription the
+   * pharmacy doesn't have, with an {@link dev.ampolatech.domain.InvalidInputException}, and then
+   * registers nothing.
+   */
+  Result registerOrder(Command command);
+
+  record Command(
+      Actor actor, String patientName, String doctorName, Optional<PrescriptionId> prescriptionId) {
+
+    public Command {
+      Objects.requireNonNull(actor, "actor must not be null");
+      Objects.requireNonNull(patientName, "patientName must not be null");
+      Objects.requireNonNull(doctorName, "doctorName must not be null");
+      Objects.requireNonNull(prescriptionId, "prescriptionId must not be null");
+    }
+  }
+
+  record Result(Order order, User registeredBy) {}
+}

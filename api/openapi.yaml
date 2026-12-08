@@ -40,6 +40,27 @@ paths:
                   $ref: "#/components/schemas/Order"
         "500":
           $ref: "#/components/responses/InternalServerError"
+    post:
+      operationId: registerOrder
+      summary: Register an order
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterOrderRequest"
+      responses:
+        "201":
+          description: The order, registered for the signed-in user's pharmacy.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /api/prescriptions:
     post:
       operationId: registerPrescription
@@ -129,8 +150,22 @@ components:
         registeredBy:
           description: >-
             The user who registered the order, with their name as it is when
-            the list is read.
+            the order is read.
           $ref: "#/components/schemas/User"
+    RegisterOrderRequest:
+      type: object
+      required: [patientName, doctorName]
+      properties:
+        patientName:
+          type: string
+        doctorName:
+          type: string
+        prescriptionId:
+          description: >-
+            The prescription the order was registered from, one of the
+            signed-in user's pharmacy. Left out when the order has none.
+          type: string
+          format: uuid
     User:
       type: object
       required: [name]
@@ -232,9 +267,11 @@ components:
     FieldErrorCode:
       description: >-
         The rule a refused field broke. REQUIRED: the field is missing. BLANK:
-        a name is empty or holds whitespace alone. EMPTY: a file has no bytes.
-        BLANK_NAME: a file's name is blank. TOO_LARGE: a file is over the size
-        its operation takes. UNSUPPORTED_TYPE: a file's content is of a type
-        its operation doesn't take.
+        a name is empty or holds whitespace alone. UNKNOWN: the id the field
+        holds names nothing the signed-in user's pharmacy has. EMPTY: a file
+        has no bytes. BLANK_NAME: a file's name is blank. TOO_LARGE: a file is
+        over the size its operation takes. UNSUPPORTED_TYPE: a file's content
+        is of a type its operation doesn't take.
       type: string
-      enum: [REQUIRED, BLANK, EMPTY, BLANK_NAME, TOO_LARGE, UNSUPPORTED_TYPE]
+      enum:
+        [REQUIRED, BLANK, UNKNOWN, EMPTY, BLANK_NAME, TOO_LARGE, UNSUPPORTED_TYPE]

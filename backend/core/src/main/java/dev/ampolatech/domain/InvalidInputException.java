@@ -36,6 +36,8 @@ public final class InvalidInputException extends RuntimeException {
   public enum Code {
     /** A name is empty or holds whitespace alone. */
     BLANK,
+    /** An id names nothing the pharmacy has. */
+    UNKNOWN,
     /** A file has no bytes. */
     EMPTY,
     /** A file's name is blank. */

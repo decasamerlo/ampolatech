@@ -73,7 +73,7 @@ What the application needs from outside, each implemented by an adapter.
 - **`{Aggregate}RepositoryPort`** persists an aggregate, such as `UserRepositoryPort`. Every method takes the `PharmacyId` it works within as its last parameter (ADR 0003), and its Javadoc says so. What the method acts on comes first and the pharmacy that scopes it after, `findById(UserId id, PharmacyId pharmacyId)`, so the adapter passes them in the same order to the Spring Data method whose name lists them, `findByIdAndPharmacyId`.
 - **`{Capability}Port`** names any other need by what it provides.
 
-### `find`, `get` and `list`
+### `find`, `get`, `list` and `exists`
 
 A method's prefix says what absence means, in driving and driven ports alike:
 
@@ -82,6 +82,7 @@ A method's prefix says what absence means, in driving and driven ports alike:
   - **Absence breaks an invariant**, which answers a 500. `CurrentActor.get()` throws with nobody signed in, and `getSignedInUser` throws for an actor whose user or pharmacy doesn't exist.
   - **The client named what the operation reads, and it isn't there**: the method throws `core`'s not-found (*Errors*), which answers a 404. A driving port's `get…` for an order by its id throws it when the pharmacy has no order with that id, rather than returning an empty `Optional` for the web adapter to answer with a 404. The driven port keeps `find…`, and the application service turns its empty `Optional` into the not-found.
 - **`list…` returns a `List`, empty when nothing matches**: absence is an empty answer. A method that returns several values takes this prefix; `find…` and `get…` each return one.
+- **`exists…` returns a `boolean`**: absence is `false`. It serves a caller that needs to know whether something is there and not the thing itself, as `OrderApplicationService` asks `PrescriptionRepositoryPort.existsById` whether the pharmacy has the prescription an order refers to, without reading its files.
 
 ### Who implements a driving port
 
@@ -110,7 +111,7 @@ How `core` tells a driving adapter that an operation can't go on, and where that
 - **The domain refuses an input whatever the spec's schema checked.** A compact constructor and `create(…)` check their rules and throw the refused input with the field and its code. A service's refusal does the same, and so does a `Command`'s, for any input it refuses that isn't missing.
 - **A value object's refusal names the component it refused, and whoever holds the value object in a list names the element by its position instead.** A `FileContent` with no bytes refuses `bytes`, and `PrescriptionApplicationService`, which knows where the file sits in the request, refuses `files[1]`, the name `Prescription.create(…)` gives a file it refuses ([api.md](api.md)).
 - **A null check that fires is the adapter's bug, and answers a 500.** The spec's schema has already required the input by the time a `Command`'s or a domain type's `Objects.requireNonNull` runs, so one that fires means the adapter passed a null.
-- **A not-found is for what the client named and the operation reads**, which a `get…` throws (*`find`, `get` and `list`*). An id an input refers to that isn't there, such as the prescription an order is registered from, is a refused input of that field.
+- **A not-found is for what the client named and the operation reads**, which a `get…` throws (*`find`, `get`, `list` and `exists`*). An id an input refers to that isn't there, such as the prescription an order is registered from, is a refused input of that field.
 - **Every other exception answers a 500**, such as an `IllegalStateException` for a broken invariant.
 - **The web adapter turns each category into a response**, in `ProblemDetailsAdvice` (`adapter.in.web.rest`), with a handler per category. It needs no rule of its own in `ArchitectureTest`: the web adapters' allow-list holds it.
 
