@@ -115,6 +115,8 @@ class ArchitectureTest {
               "org.springframework.format.annotation",
               "org.springframework.http",
               "org.springframework.stereotype",
+              "org.springframework.validation",
+              "org.springframework.web.bind",
               "org.springframework.web.bind.annotation",
               "org.springframework.web.context.request",
               "org.springframework.web.multipart",

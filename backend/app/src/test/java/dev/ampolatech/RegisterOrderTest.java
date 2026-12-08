@@ -6,9 +6,6 @@ import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 import com.jayway.jsonpath.JsonPath;
 import dev.ampolatech.domain.Pharmacy;
 import dev.ampolatech.domain.Role;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -27,7 +24,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.convention.TestBean;
@@ -43,8 +39,6 @@ class RegisterOrderTest extends HttpSeamTest {
   private final JdbcClient owner = TestDatabase.owner();
 
   @TestBean private Clock clock;
-
-  @LocalServerPort private int port;
 
   static Clock clock() {
     return Clock.fixed(REGISTERED_AT, ZoneOffset.UTC);
@@ -178,6 +172,66 @@ class RegisterOrderTest extends HttpSeamTest {
             "doctorName"));
   }
 
+  @ParameterizedTest(name = "{argumentSetName}")
+  @MethodSource("missingNames")
+  @DisplayName("should refuse a missing name")
+  void should_refuse_a_missing_name(String body, String errors) throws Exception {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+
+    // The spec's check of requests fails a body that lacks a required property.
+    HttpResponse<String> response = postPastTheRequestCheck("/api/orders", body);
+
+    assertThat(response.statusCode()).isEqualTo(400);
+    JSONAssert.assertEquals(
+        """
+        {
+          "type": "/problems/invalid-input",
+          "title": "Bad Request",
+          "status": 400,
+          "errors": %s
+        }
+        """
+            .formatted(errors),
+        response.body(),
+        JSONCompareMode.STRICT);
+    assertThat(ordersOf(primavera)).isEmpty();
+    assertThat(ordersOf(horizonte)).isEmpty();
+  }
+
+  static Stream<Arguments> missingNames() {
+    return Stream.of(
+        argumentSet(
+            "a missing patient's name",
+            """
+            {"doctorName": "Dr. Paulo Reis"}
+            """,
+            """
+            [{"field": "patientName", "code": "REQUIRED"}]
+            """),
+        argumentSet(
+            "a missing doctor's name",
+            """
+            {"patientName": "Marina Duarte"}
+            """,
+            """
+            [{"field": "doctorName", "code": "REQUIRED"}]
+            """),
+        argumentSet(
+            "both names missing, in the order the spec lists them",
+            """
+            {}
+            """,
+            """
+            [
+              {"field": "patientName", "code": "REQUIRED"},
+              {"field": "doctorName", "code": "REQUIRED"}
+            ]
+            """));
+  }
+
   @Test
   @DisplayName("should refuse another pharmacy's prescription as unknown")
   void should_refuse_another_pharmacys_prescription_as_unknown() {
@@ -231,7 +285,8 @@ class RegisterOrderTest extends HttpSeamTest {
     // Sent past the spec's validator, which fails this answer: the spec's 400 declares the refused
     // input's problem alone, and this 400 is a plain Problem (docs/conventions/api.md).
     HttpResponse<String> response =
-        sendUnvalidated(
+        postUnvalidated(
+            "/api/orders",
             """
             {"patientName": "Marina Duarte", "doctorName": "Dr. Paulo Reis",
              "prescriptionId": "not-a-uuid"}
@@ -247,17 +302,6 @@ class RegisterOrderTest extends HttpSeamTest {
         response.body(),
         JSONCompareMode.STRICT);
     assertThat(ordersOf(primavera)).isEmpty();
-  }
-
-  private HttpResponse<String> sendUnvalidated(String json) throws Exception {
-    HttpRequest request =
-        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/orders"))
-            .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(json))
-            .build();
-    try (HttpClient client = HttpClient.newHttpClient()) {
-      return client.send(request, HttpResponse.BodyHandlers.ofString());
-    }
   }
 
   private ResponseSpec register(Map<String, String> body) {
