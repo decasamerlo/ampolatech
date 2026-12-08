@@ -209,6 +209,11 @@ components:
             The user who registered the order, with their name as it is when
             the order is read.
           $ref: "#/components/schemas/User"
+        prescription:
+          description: >-
+            The prescription the order was registered from. Left out when the
+            order has none.
+          $ref: "#/components/schemas/Prescription"
     RegisterOrderRequest:
       type: object
       required: [patientName, doctorName]
@@ -245,11 +250,26 @@ components:
             contentMediaType: application/octet-stream
     Prescription:
       type: object
-      required: [id]
+      required: [id, files]
       properties:
         id:
           type: string
           format: uuid
+        files:
+          description: >-
+            The prescription's files, in the order they were registered. A
+            file's index here is its position in the path that answers it.
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/PrescriptionFile"
+    PrescriptionFile:
+      type: object
+      required: [name]
+      properties:
+        name:
+          description: The name the file was registered with.
+          type: string
     # RFC 9457's problem details, after its Appendix A, written flat: the
     # response validator rejects a valid body composed with allOf on 3.1.
     Problem:

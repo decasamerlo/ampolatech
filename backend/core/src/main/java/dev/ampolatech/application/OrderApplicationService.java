@@ -44,7 +44,11 @@ public class OrderApplicationService
     }
 
     Map<UserId, User> registeringUsers = registeringUsersOf(pharmacyOrders, actor.pharmacyId());
-    return pharmacyOrders.stream().map(order -> result(order, registeringUsers)).toList();
+    Map<PrescriptionId, List<String>> fileNamesByPrescription =
+        fileNamesByPrescriptionOf(pharmacyOrders, actor.pharmacyId());
+    return pharmacyOrders.stream()
+        .map(order -> result(order, registeringUsers, fileNamesByPrescription))
+        .toList();
   }
 
   private Map<UserId, User> registeringUsersOf(List<Order> pharmacyOrders, PharmacyId pharmacyId) {
@@ -54,7 +58,26 @@ public class OrderApplicationService
         .collect(Collectors.toMap(User::id, Function.identity()));
   }
 
-  private static ListOrdersQuery.Result result(Order order, Map<UserId, User> registeringUsers) {
+  private Map<PrescriptionId, List<String>> fileNamesByPrescriptionOf(
+      List<Order> pharmacyOrders, PharmacyId pharmacyId) {
+    Set<PrescriptionId> prescriptionIds =
+        pharmacyOrders.stream()
+            .flatMap(order -> order.prescriptionId().stream())
+            .collect(Collectors.toSet());
+    if (prescriptionIds.isEmpty()) {
+      return Map.of();
+    }
+    return prescriptions.listFileNames(prescriptionIds, pharmacyId).stream()
+        .collect(
+            Collectors.toMap(
+                PrescriptionRepositoryPort.FileNames::prescriptionId,
+                PrescriptionRepositoryPort.FileNames::names));
+  }
+
+  private static ListOrdersQuery.Result result(
+      Order order,
+      Map<UserId, User> registeringUsers,
+      Map<PrescriptionId, List<String>> fileNamesByPrescription) {
     User registeredBy = registeringUsers.get(order.registeredBy());
     if (registeredBy == null) {
       throw new IllegalStateException(
@@ -65,7 +88,29 @@ public class OrderApplicationService
               + ", does not exist in pharmacy "
               + order.pharmacyId().value());
     }
-    return new ListOrdersQuery.Result(order, registeredBy);
+    return new ListOrdersQuery.Result(
+        order, registeredBy, prescriptionFileNames(order, fileNamesByPrescription));
+  }
+
+  // Every prescription has a file, and an order refers only to a prescription of its own pharmacy,
+  // so an order's prescription with no names breaks an invariant.
+  private static List<String> prescriptionFileNames(
+      Order order, Map<PrescriptionId, List<String>> fileNamesByPrescription) {
+    if (order.prescriptionId().isEmpty()) {
+      return List.of();
+    }
+    PrescriptionId prescriptionId = order.prescriptionId().get();
+    List<String> names = fileNamesByPrescription.get(prescriptionId);
+    if (names == null) {
+      throw new IllegalStateException(
+          "Prescription "
+              + prescriptionId.value()
+              + ", which order "
+              + order.id().value()
+              + " refers to, has no file in pharmacy "
+              + order.pharmacyId().value());
+    }
+    return names;
   }
 
   @Override
@@ -83,9 +128,15 @@ public class OrderApplicationService
             clock.instant(),
             actor.userId());
     refuseUnknown(order.prescriptionId(), actor.pharmacyId());
+    List<String> prescriptionFileNames =
+        order
+            .prescriptionId()
+            .flatMap(id -> prescriptions.findFileNames(id, actor.pharmacyId()))
+            .map(PrescriptionRepositoryPort.FileNames::names)
+            .orElse(List.of());
     orders.save(order, actor.pharmacyId());
 
-    return new RegisterOrderUseCase.Result(order, registeredBy);
+    return new RegisterOrderUseCase.Result(order, registeredBy, prescriptionFileNames);
   }
 
   private User registeringUser(Actor actor) {

@@ -37,7 +37,8 @@ class OrderController implements OrdersApi {
     List<ListOrdersQuery.Result> results = listOrders.listOrders(currentActor.get());
     return ResponseEntity.ok(
         results.stream()
-            .map(result -> mapper.toDto(result.order(), result.registeredBy()))
+            .map(result ->
+                mapper.toDto(result.order(), result.registeredBy(), result.prescriptionFileNames()))
             .toList());
   }
 
@@ -48,7 +49,9 @@ class OrderController implements OrdersApi {
     RegisterOrderUseCase.Result registered = registerOrder.registerOrder(command);
 
     return ResponseEntity.status(HttpStatus.CREATED)
-        .body(mapper.toDto(registered.order(), registered.registeredBy()));
+        .body(
+            mapper.toDto(
+                registered.order(), registered.registeredBy(), registered.prescriptionFileNames()));
   }
 
   /**

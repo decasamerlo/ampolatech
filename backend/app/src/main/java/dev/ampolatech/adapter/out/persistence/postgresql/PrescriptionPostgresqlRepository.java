@@ -1,11 +1,18 @@
 package dev.ampolatech.adapter.out.persistence.postgresql;
 
+import dev.ampolatech.adapter.out.persistence.postgresql.SpringDataPrescriptionFileRepository.PrescriptionFileName;
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.Prescription;
 import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.port.out.PrescriptionRepositoryPort;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -52,5 +59,35 @@ class PrescriptionPostgresqlRepository implements PrescriptionRepositoryPort {
     return files
         .findByPrescriptionIdAndPositionAndPharmacyId(id.value(), position, pharmacyId.value())
         .map(mapper::toDomainFile);
+  }
+
+  @Override
+  public Optional<FileNames> findFileNames(PrescriptionId id, PharmacyId pharmacyId) {
+    List<String> names =
+        files
+            .findByPrescriptionIdAndPharmacyIdOrderByPositionAsc(id.value(), pharmacyId.value())
+            .stream()
+            .map(PrescriptionFileName::name)
+            .toList();
+    return names.isEmpty() ? Optional.empty() : Optional.of(new FileNames(id, names));
+  }
+
+  // The rows come by prescription and position, and the grouping keeps each prescription's names
+  // in the order they came.
+  @Override
+  public List<FileNames> listFileNames(Set<PrescriptionId> ids, PharmacyId pharmacyId) {
+    List<PrescriptionFileName> names =
+        files.findByPrescriptionIdInAndPharmacyIdOrderByPrescriptionIdAscPositionAsc(
+            ids.stream().map(PrescriptionId::value).toList(), pharmacyId.value());
+    Map<UUID, List<String>> namesByPrescription =
+        names.stream()
+            .collect(
+                Collectors.groupingBy(
+                    PrescriptionFileName::prescriptionId,
+                    LinkedHashMap::new,
+                    Collectors.mapping(PrescriptionFileName::name, Collectors.toList())));
+    return namesByPrescription.entrySet().stream()
+        .map(entry -> new FileNames(PrescriptionId.of(entry.getKey()), entry.getValue()))
+        .toList();
   }
 }

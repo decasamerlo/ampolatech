@@ -1,6 +1,8 @@
 package dev.ampolatech;
 
+import dev.ampolatech.domain.FileContent;
 import dev.ampolatech.domain.OrderId;
+import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.Role;
 import java.time.Instant;
 import java.util.Comparator;
@@ -71,6 +73,94 @@ class ListOrdersTest extends HttpSeamTest {
             ]
             """
                 .formatted(newest.id().value(), middle.id().value(), oldest.id().value()),
+            JsonCompareMode.STRICT);
+  }
+
+  @Test
+  @DisplayName("should answer each order's prescription with its files' names, in their order")
+  void should_answer_each_orders_prescription_with_its_files_names_in_their_order() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var twoFiles =
+        data.prescription(
+            salesAgent,
+            Instant.parse("2026-11-27T14:00:00Z"),
+            List.of(
+                new PrescriptionFile(
+                    "verso.jpg", "image/jpeg", new FileContent(TestFiles.jpeg(64))),
+                new PrescriptionFile(
+                    "frente.pdf", "application/pdf", new FileContent(TestFiles.pdf(64)))));
+    var oneFile =
+        data.prescription(
+            salesAgent,
+            Instant.parse("2026-11-28T14:00:00Z"),
+            List.of(
+                new PrescriptionFile(
+                    "receita.png", "image/png", new FileContent(TestFiles.png(64)))));
+    var withTwoFiles =
+        data.order(
+            salesAgent,
+            "Marina Duarte",
+            "Dr. Paulo Reis",
+            twoFiles,
+            Instant.parse("2026-11-27T14:30:00Z"));
+    var withOneFile =
+        data.order(
+            salesAgent,
+            "Otávio Nunes",
+            "Dra. Helena Prado",
+            oneFile,
+            Instant.parse("2026-11-28T14:30:00Z"));
+    var withNone =
+        data.order(
+            salesAgent, "Lívia Campos", "Dr. Paulo Reis", Instant.parse("2026-11-26T09:05:00Z"));
+    signIn.signIn(salesAgent);
+
+    ResponseSpec response = http.get().uri("/api/orders").exchange();
+
+    response
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .json(
+            """
+            [
+              {
+                "id": "%s",
+                "patientName": "Otávio Nunes",
+                "doctorName": "Dra. Helena Prado",
+                "registeredAt": "2026-11-28T14:30:00Z",
+                "registeredBy": {"name": "Diego Alves"},
+                "prescription": {"id": "%s", "files": [{"name": "receita.png"}]}
+              },
+              {
+                "id": "%s",
+                "patientName": "Marina Duarte",
+                "doctorName": "Dr. Paulo Reis",
+                "registeredAt": "2026-11-27T14:30:00Z",
+                "registeredBy": {"name": "Diego Alves"},
+                "prescription": {
+                  "id": "%s",
+                  "files": [{"name": "verso.jpg"}, {"name": "frente.pdf"}]
+                }
+              },
+              {
+                "id": "%s",
+                "patientName": "Lívia Campos",
+                "doctorName": "Dr. Paulo Reis",
+                "registeredAt": "2026-11-26T09:05:00Z",
+                "registeredBy": {"name": "Diego Alves"}
+              }
+            ]
+            """
+                .formatted(
+                    withOneFile.id().value(),
+                    oneFile.value(),
+                    withTwoFiles.id().value(),
+                    twoFiles.value(),
+                    withNone.id().value()),
             JsonCompareMode.STRICT);
   }
 

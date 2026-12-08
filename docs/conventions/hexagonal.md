@@ -71,6 +71,7 @@ What an adapter may ask of the application, one interface per operation.
 What the application needs from outside, each implemented by an adapter.
 
 - **`{Aggregate}RepositoryPort`** persists an aggregate, such as `UserRepositoryPort`. Every method takes the `PharmacyId` it works within as its last parameter (ADR 0003), and its Javadoc says so. What the method acts on comes first and the pharmacy that scopes it after, `findById(UserId id, PharmacyId pharmacyId)`, so the adapter passes them in the same order to the Spring Data method whose name lists them, `findByIdAndPharmacyId`.
+- **A repository port reads part of its aggregate where the whole would carry what the caller doesn't use at a cost**, and its name says which part: `PrescriptionRepositoryPort.listFileNames` answers the names of each prescription's files without their content, a file being up to 10 MB, and its adapter selects no content.
 - **`{Capability}Port`** names any other need by what it provides.
 
 ### `find`, `get`, `list` and `exists`
@@ -90,7 +91,7 @@ A method's prefix says what absence means, in driving and driven ports alike:
 
 **An application service only coordinates**: it reads through a port, calls the domain, and writes through another port. Where the permission check runs is #116's to decide.
 
-**A read that needs more than one aggregate reads each through that aggregate's own repository port, and the application service combines them.** It reads each aggregate once for the whole answer, never once per item: `getSignedInUser` reads the actor's user through `UserRepositoryPort` and its pharmacy through `PharmacyRepositoryPort`, and #6's list of orders reads the orders, then, in one call, the users who registered them. Each `{Aggregate}RepositoryPort` then still persists one aggregate, at a cost of a statement or more per aggregate where a join runs one, and Vernon takes the same default until query overhead becomes a problem (*Sources*).
+**A read that needs more than one aggregate reads each through that aggregate's own repository port, and the application service combines them.** It reads each aggregate once for the whole answer, never once per item: `getSignedInUser` reads the actor's user through `UserRepositoryPort` and its pharmacy through `PharmacyRepositoryPort`, and #6's list of orders reads the orders, then, in one call each, the users who registered them and the names of their prescriptions' files. Each `{Aggregate}RepositoryPort` then still persists one aggregate, at a cost of a statement or more per aggregate where a join runs one, and Vernon takes the same default until query overhead becomes a problem (*Sources*).
 
 **A join waits for its trigger**: the first read that must sort, filter or page on another aggregate's column, or whose measured cost is a problem. #106's closing comment records what was found for a join.
 

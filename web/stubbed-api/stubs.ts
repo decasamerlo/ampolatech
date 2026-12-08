@@ -63,6 +63,7 @@ export const registeredOrder = {
 
 export const registeredPrescription = {
 	id: "3c7e9a1b-5d2f-4e8a-9b6c-0d4f2a8e6c1b",
+	files: [{ name: "receita.pdf" }],
 } satisfies Prescription;
 
 /** A refused input, with an entry for each field refused. */
