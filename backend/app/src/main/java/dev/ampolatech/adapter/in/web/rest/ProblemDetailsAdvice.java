@@ -49,7 +49,8 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(InvalidInputException.class)
   ResponseEntity<Object> handleInvalidInput(InvalidInputException refused) {
-    return invalidInput(refused.field(), fieldErrorCode(refused.code()));
+    return invalidInput(
+        List.of(new FieldErrorDto(refused.field(), fieldErrorCode(refused.code()))));
   }
 
   // Each constant written out rather than read with FieldErrorCodeDto.valueOf, so a code the domain
@@ -58,6 +59,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   private static FieldErrorCodeDto fieldErrorCode(InvalidInputException.Code code) {
     return switch (code) {
       case BLANK -> FieldErrorCodeDto.BLANK;
+      case UNKNOWN -> FieldErrorCodeDto.UNKNOWN;
       case EMPTY -> FieldErrorCodeDto.EMPTY;
       case BLANK_NAME -> FieldErrorCodeDto.BLANK_NAME;
       case TOO_LARGE -> FieldErrorCodeDto.TOO_LARGE;
@@ -75,7 +77,8 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       HttpHeaders headers,
       HttpStatusCode status,
       WebRequest request) {
-    return invalidInput(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED);
+    return invalidInput(
+        List.of(new FieldErrorDto(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED)));
   }
 
   /**
@@ -119,7 +122,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   }
 
   // A problem the application raises carries no detail and no instance (ADR 0013).
-  private static ResponseEntity<Object> invalidInput(String field, FieldErrorCodeDto code) {
+  private static ResponseEntity<Object> invalidInput(List<FieldErrorDto> errors) {
     var problem =
         new InvalidInputProblemDto(
             InvalidInputProblemDto.TypeEnum._PROBLEMS_INVALID_INPUT,
@@ -127,7 +130,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             HttpStatus.BAD_REQUEST.value(),
             null,
             null,
-            List.of(new FieldErrorDto(field, code)));
+            errors);
     return ResponseEntity.badRequest()
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(problem);

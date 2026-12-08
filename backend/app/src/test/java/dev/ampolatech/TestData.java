@@ -4,6 +4,7 @@ import dev.ampolatech.domain.Order;
 import dev.ampolatech.domain.OrderId;
 import dev.ampolatech.domain.Pharmacy;
 import dev.ampolatech.domain.PharmacyId;
+import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.domain.Role;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.domain.UserId;
@@ -49,6 +50,24 @@ public class TestData {
     }
 
     return user;
+  }
+
+  /** A prescription with no file, of the pharmacy {@code registeredBy} works for. */
+  public PrescriptionId prescription(User registeredBy, Instant registeredAt) {
+    var id = PrescriptionId.of(UUID.randomUUID());
+    owner
+        .sql(
+            """
+            INSERT INTO prescription (id, pharmacy_id, registered_at, registered_by)
+            VALUES (?, ?, ?, ?)
+            """)
+        .params(
+            id.value(),
+            registeredBy.pharmacyId().value(),
+            registeredAt.atOffset(ZoneOffset.UTC),
+            registeredBy.id().value())
+        .update();
+    return id;
   }
 
   /** An order with no prescription, of the pharmacy {@code registeredBy} works for. */
