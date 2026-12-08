@@ -5,7 +5,10 @@ import dev.ampolatech.adapter.in.web.rest.model.FieldErrorDto;
 import dev.ampolatech.adapter.in.web.rest.model.InvalidInputProblemDto;
 import dev.ampolatech.adapter.in.web.rest.model.ProblemDto;
 import dev.ampolatech.domain.InvalidInputException;
+import java.lang.reflect.RecordComponent;
 import java.net.URI;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +18,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -31,6 +36,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RestControllerAdvice
 @Slf4j
 class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
+
+  /** The code Bean Validation gives a refusal of {@code @NotNull}: a required property missing. */
+  private static final String MISSING = "NotNull";
 
   /**
    * Answers an exception nothing else handles with a 500 that carries no detail: the exception's
@@ -79,6 +87,45 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       WebRequest request) {
     return invalidInput(
         List.of(new FieldErrorDto(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED)));
+  }
+
+  /**
+   * Answers a JSON body that lacks a required property as a refused input, one entry per property
+   * missing, where Spring's own answer is a 400 with no entry (ADR 0013). A body refused for any
+   * other constraint keeps Spring's answer.
+   */
+  @Override
+  protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
+      MethodArgumentNotValidException exception,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    List<FieldError> refusals = exception.getFieldErrors();
+    boolean allMissing =
+        !exception.hasGlobalErrors()
+            && refusals.stream().allMatch(refusal -> MISSING.equals(refusal.getCode()));
+    if (!allMissing) {
+      return super.handleMethodArgumentNotValid(exception, headers, status, request);
+    }
+
+    List<String> properties = propertiesOf(exception.getBindingResult().getTarget());
+    return invalidInput(
+        refusals.stream()
+            .map(FieldError::getField)
+            .sorted(Comparator.comparingInt(properties::indexOf))
+            .map(field -> new FieldErrorDto(field, FieldErrorCodeDto.REQUIRED))
+            .toList());
+  }
+
+  // The generated body is a record whose components follow the spec's properties, so the entries
+  // come in the order the spec lists them, which the validator's own order isn't.
+  private static List<String> propertiesOf(@Nullable Object body) {
+    if (body == null || !body.getClass().isRecord()) {
+      throw new IllegalStateException("Expected a generated record for the body, got " + body);
+    }
+    return Arrays.stream(body.getClass().getRecordComponents())
+        .map(RecordComponent::getName)
+        .toList();
   }
 
   /**
