@@ -1,4 +1,5 @@
 import type { Order } from "@/shared/api/generated/model";
+import { getGetOrderPrescriptionFileUrl } from "@/shared/api/generated/orders/orders";
 
 // "28/11/2026 22:13", in the browser's time zone. The date and the time are
 // formatted apart: together, pt-BR puts a comma between them.
@@ -32,6 +33,32 @@ export function OrderCard({ order }: { order: Order }) {
 			<div>
 				<dt className="text-sm text-slate-600">Registrado por</dt>
 				<dd className="break-words">{order.registeredBy.name}</dd>
+			</div>
+			<div className="col-span-2 md:col-span-4">
+				<dt className="text-sm text-slate-600">Receita</dt>
+				{order.prescription ? (
+					<dd className="flex flex-wrap gap-x-4 gap-y-1">
+						{/* A plain link: the browser requests the file in the new tab,
+						    and the page fetches nothing. A file's index among the
+						    names is its position in the path. */}
+						{order.prescription.files.map((file, position) => {
+							const href = getGetOrderPrescriptionFileUrl(order.id, position);
+							return (
+								<a
+									key={href}
+									href={href}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="break-all text-blue-700 underline"
+								>
+									{file.name}
+								</a>
+							);
+						})}
+					</dd>
+				) : (
+					<dd className="text-slate-600">sem receita</dd>
+				)}
 			</div>
 		</dl>
 	);
