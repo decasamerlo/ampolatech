@@ -4,8 +4,8 @@ import { oneOrder, salesAgent } from "./stubs";
 test("the orders page says it is loading while the orders are read", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", salesAgent);
-	await holdPending(page, "/api/orders");
+	await answer(page, "GET /api/me", salesAgent);
+	await holdPending(page, "GET /api/orders");
 
 	await page.goto("/orders");
 
@@ -17,8 +17,8 @@ test("the orders page says it is loading while the orders are read", async ({
 test("the orders page shows each order's patient, doctor and who registered it", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", salesAgent);
-	await answer(page, "/api/orders", oneOrder);
+	await answer(page, "GET /api/me", salesAgent);
+	await answer(page, "GET /api/orders", oneOrder);
 
 	await page.goto("/orders");
 
@@ -44,8 +44,8 @@ for (const { timezoneId, shown } of [
 		test(`an order shows when it was registered as ${shown}`, async ({
 			page,
 		}) => {
-			await answer(page, "/api/me", salesAgent);
-			await answer(page, "/api/orders", oneOrder);
+			await answer(page, "GET /api/me", salesAgent);
+			await answer(page, "GET /api/orders", oneOrder);
 
 			await page.goto("/orders");
 

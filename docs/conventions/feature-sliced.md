@@ -12,7 +12,7 @@ Five **layers**, from the top. Each imports only the layers below it.
 | `pages` | A slice per screen, such as `pages/orders`. A composition one screen uses stays in its page. |
 | `features` | A slice per interaction, such as `features/register-order`. A composition reused across pages goes here. |
 | `entities` | A slice per domain noun, such as `entities/order`. |
-| `shared` | `api/`: the mutator and the generated client (*Generated code*). |
+| `shared` | `api/`: the mutator, the generated client and its zod schemas (*Generated code*). |
 
 - **A layer arrives with its first slice**: `src/` holds no empty `features/` or `entities/`.
 - **The method's `widgets` layer is left out** (ADR 0012). A block of UI that would go there goes where the table puts a composition.
@@ -69,7 +69,7 @@ The route files sit in `src/app/routes/`, where `tsr.config.json` points TanStac
 
 ## Generated code
 
-`pnpm generate` writes the API's client to `src/shared/api/generated/` and the route tree to `src/app/routeTree.gen.ts`, and neither is committed ([ADR 0006](../adr/0006-openapi-contract-first.md)).
+`pnpm generate` writes the API's client to `src/shared/api/generated/`, the spec's schemas as zod schemas to `src/shared/api/generated-zod/`, and the route tree to `src/app/routeTree.gen.ts`, and none is committed ([ADR 0006](../adr/0006-openapi-contract-first.md)).
 
 - **A slice calls the generated hooks directly.** A per-noun wrapper around them waits for a second slice that needs the same logic.
 - **Hand-written code stays out of `generated/`**: Orval empties the folder on each run (`clean: true` in `orval.config.ts`). The mutator, `call-api.ts`, sits beside it in `src/shared/api/`.

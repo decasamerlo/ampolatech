@@ -11,7 +11,7 @@ const ordersAlert =
 test("the orders page says the orders couldn't be read when the read gets no response", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", salesAgent);
+	await answer(page, "GET /api/me", salesAgent);
 	await page.route("/api/orders", (route) => route.abort("connectionrefused"));
 	const alert = page.getByRole("main").getByRole("alert");
 
@@ -23,8 +23,8 @@ test("the orders page says the orders couldn't be read when the read gets no res
 test("the orders page says the orders couldn't be read when the API answers with a problem", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", salesAgent);
-	await answerProblem(page, "/api/orders", serverError);
+	await answer(page, "GET /api/me", salesAgent);
+	await answerProblem(page, "GET /api/orders", serverError);
 	const alert = page.getByRole("main").getByRole("alert");
 
 	await openSkippingRetryWaits(page, "/orders", alert);
@@ -37,7 +37,7 @@ test("the orders page says the orders couldn't be read when the API answers with
 test("the orders page says the orders couldn't be read when the answer is one the spec doesn't declare", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", salesAgent);
+	await answer(page, "GET /api/me", salesAgent);
 	await page.route("/api/orders", (route) =>
 		route.fulfill({
 			status: 502,
@@ -55,14 +55,14 @@ test("the orders page says the orders couldn't be read when the answer is one th
 test("a failed read is tried 3 more times before the alert shows", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", salesAgent);
+	await answer(page, "GET /api/me", salesAgent);
 	let requests = 0;
 	page.on("request", (request) => {
 		if (new URL(request.url()).pathname === "/api/orders") {
 			requests++;
 		}
 	});
-	await answerProblem(page, "/api/orders", serverError);
+	await answerProblem(page, "GET /api/orders", serverError);
 	const alert = page.getByRole("main").getByRole("alert");
 
 	await openSkippingRetryWaits(page, "/orders", alert);

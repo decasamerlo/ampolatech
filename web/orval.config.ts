@@ -21,4 +21,15 @@ export default defineConfig({
 			},
 		},
 	},
+	// The spec's schemas as zod schemas, which check a value at run time
+	// where the client's types check it at compile time.
+	ampolatechZod: {
+		input: { target: "../api/openapi.yaml" },
+		output: {
+			client: "zod",
+			mode: "tags-split",
+			target: "src/shared/api/generated-zod/endpoints.ts",
+			clean: true,
+		},
+	},
 });

@@ -11,8 +11,8 @@ import {
 test("the header joins a user's roles in the order the API sends them", async ({
 	page,
 }) => {
-	await answer(page, "/api/me", pharmacistAndSalesAgent);
-	await answer(page, "/api/orders", noOrders);
+	await answer(page, "GET /api/me", pharmacistAndSalesAgent);
+	await answer(page, "GET /api/orders", noOrders);
 
 	await page.goto("/orders");
 
@@ -24,8 +24,8 @@ test("the header joins a user's roles in the order the API sends them", async ({
 });
 
 test("the header names a pharmacist's role", async ({ page }) => {
-	await answer(page, "/api/me", pharmacist);
-	await answer(page, "/api/orders", noOrders);
+	await answer(page, "GET /api/me", pharmacist);
+	await answer(page, "GET /api/orders", noOrders);
 
 	await page.goto("/orders");
 
@@ -35,8 +35,8 @@ test("the header names a pharmacist's role", async ({ page }) => {
 });
 
 test("the header says a user with no role has none", async ({ page }) => {
-	await answer(page, "/api/me", noRole);
-	await answer(page, "/api/orders", noOrders);
+	await answer(page, "GET /api/me", noRole);
+	await answer(page, "GET /api/orders", noOrders);
 
 	await page.goto("/orders");
 
@@ -48,8 +48,8 @@ test("the header says a user with no role has none", async ({ page }) => {
 test("the header says it is loading while the user is read", async ({
 	page,
 }) => {
-	await holdPending(page, "/api/me");
-	await answer(page, "/api/orders", noOrders);
+	await holdPending(page, "GET /api/me");
+	await answer(page, "GET /api/orders", noOrders);
 
 	await page.goto("/orders");
 
@@ -61,8 +61,8 @@ test("the header says it is loading while the user is read", async ({
 test("the header says the user couldn't be read when the read fails", async ({
 	page,
 }) => {
-	await answerProblem(page, "/api/me", serverError);
-	await answer(page, "/api/orders", noOrders);
+	await answerProblem(page, "GET /api/me", serverError);
+	await answer(page, "GET /api/orders", noOrders);
 	const alert = page.getByRole("banner").getByRole("alert");
 
 	await openSkippingRetryWaits(page, "/orders", alert);
