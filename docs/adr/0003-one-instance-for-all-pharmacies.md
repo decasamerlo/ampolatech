@@ -9,7 +9,7 @@ Foreign keys between pharmacy-owned tables include `pharmacy_id`, because refere
 
 Bypassing is deliberate and visible. A person who needs to read across pharmacies uses a read-only role with `BYPASSRLS`; the app never does. A data migration that must touch every pharmacy's rows lifts `FORCE` inside its own transaction (`NO FORCE`, then `FORCE` again), so the exemption is written in the migration and ends with it.
 
-Tests prove each layer on its own, and every test sets up two pharmacies:
+Tests prove each layer on its own. Every test of the HTTP API that touches data sets up two pharmacies, and so does each of these:
 
 - Repository tests also run under a role that bypasses row-level security, so only the explicit filters protect the data.
 - A database test runs SQL with no filter, so only the policies protect the data.
