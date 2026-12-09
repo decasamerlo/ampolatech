@@ -1,7 +1,7 @@
 package dev.ampolatech.port.in;
 
 import dev.ampolatech.domain.Actor;
-import dev.ampolatech.domain.PrescriptionId;
+import dev.ampolatech.domain.Prescription;
 import java.util.List;
 import java.util.Objects;
 
@@ -38,5 +38,5 @@ public interface RegisterPrescriptionUseCase {
     }
   }
 
-  record Result(PrescriptionId id) {}
+  record Result(Prescription prescription) {}
 }

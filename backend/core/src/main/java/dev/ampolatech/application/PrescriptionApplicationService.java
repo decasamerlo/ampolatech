@@ -33,7 +33,7 @@ public class PrescriptionApplicationService implements RegisterPrescriptionUseCa
         Prescription.create(ids.get(), actor.pharmacyId(), files, clock.instant(), actor.userId());
     prescriptions.save(prescription, actor.pharmacyId());
 
-    return new RegisterPrescriptionUseCase.Result(prescription.id());
+    return new RegisterPrescriptionUseCase.Result(prescription);
   }
 
   private List<PrescriptionFile> filesOf(RegisterPrescriptionUseCase.Command command) {

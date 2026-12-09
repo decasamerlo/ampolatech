@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 import com.jayway.jsonpath.JsonPath;
-import dev.ampolatech.domain.Pharmacy;
+import dev.ampolatech.domain.FileContent;
+import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.Role;
+import dev.ampolatech.domain.User;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -15,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.json.JSONException;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +28,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
@@ -34,9 +36,6 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 class RegisterOrderTest extends HttpSeamTest {
 
   private static final Instant REGISTERED_AT = Instant.parse("2026-12-07T13:45:00Z");
-
-  // No endpoint shows an order's prescription, so the tests read the rows as the database's owner.
-  private final JdbcClient owner = TestDatabase.owner();
 
   @TestBean private Clock clock;
 
@@ -50,8 +49,16 @@ class RegisterOrderTest extends HttpSeamTest {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
     var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
-    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
-    var prescriptionId = data.prescription(salesAgent, REGISTERED_AT);
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var prescriptionId =
+        data.prescription(
+            salesAgent,
+            REGISTERED_AT,
+            List.of(
+                new PrescriptionFile(
+                    "verso.jpg", "image/jpeg", new FileContent(TestFiles.jpeg(64))),
+                new PrescriptionFile(
+                    "frente.pdf", "application/pdf", new FileContent(TestFiles.pdf(64)))));
     signIn.signIn(salesAgent);
 
     ResponseSpec response =
@@ -68,20 +75,20 @@ class RegisterOrderTest extends HttpSeamTest {
           "patientName": "Marina Duarte",
           "doctorName": "Dr. Paulo Reis",
           "registeredAt": "2026-12-07T13:45:00Z",
-          "registeredBy": {"name": "Diego Alves"}
+          "registeredBy": {"name": "Diego Alves"},
+          "prescription": {"id": "%s", "files": [{"name": "verso.jpg"}, {"name": "frente.pdf"}]}
         }
         """;
-    UUID id = registeredId(response, expected);
-    assertThat(ordersOf(primavera))
-        .containsExactly(new StoredOrder(id, prescriptionId.value(), salesAgent.id().value()));
-    assertThat(ordersOf(horizonte)).isEmpty();
+    UUID id =
+        registeredId(response, orderId -> expected.formatted(orderId, prescriptionId.value()));
     http.get()
         .uri("/api/orders")
         .exchange()
         .expectStatus()
         .isOk()
         .expectBody()
-        .json("[" + expected.formatted(id) + "]", JsonCompareMode.STRICT);
+        .json("[" + expected.formatted(id, prescriptionId.value()) + "]", JsonCompareMode.STRICT);
+    expectNoOrdersFor(carlos);
   }
 
   @Test
@@ -106,9 +113,7 @@ class RegisterOrderTest extends HttpSeamTest {
           "registeredBy": {"name": "Diego Alves"}
         }
         """;
-    UUID id = registeredId(response, expected);
-    assertThat(ordersOf(primavera))
-        .containsExactly(new StoredOrder(id, null, salesAgent.id().value()));
+    UUID id = registeredId(response, expected::formatted);
     http.get()
         .uri("/api/orders")
         .exchange()
@@ -142,14 +147,14 @@ class RegisterOrderTest extends HttpSeamTest {
   void should_refuse_a_blank_name(Map<String, String> body, String field) {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
-    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
-    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
 
     ResponseSpec response = register(body);
 
     expectRefusal(response, field, "BLANK");
-    assertThat(ordersOf(primavera)).isEmpty();
-    assertThat(ordersOf(horizonte)).isEmpty();
+    expectNoOrdersFor(salesAgent, carlos);
   }
 
   static Stream<Arguments> blankNames() {
@@ -178,8 +183,9 @@ class RegisterOrderTest extends HttpSeamTest {
   void should_refuse_a_missing_name(String body, String errors) throws Exception {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
-    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
-    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
 
     // The spec's check of requests fails a body that lacks a required property.
     HttpResponse<String> response = postPastTheRequestCheck("/api/orders", body);
@@ -197,8 +203,7 @@ class RegisterOrderTest extends HttpSeamTest {
             .formatted(errors),
         response.body(),
         JSONCompareMode.STRICT);
-    assertThat(ordersOf(primavera)).isEmpty();
-    assertThat(ordersOf(horizonte)).isEmpty();
+    expectNoOrdersFor(salesAgent, carlos);
   }
 
   static Stream<Arguments> missingNames() {
@@ -237,8 +242,9 @@ class RegisterOrderTest extends HttpSeamTest {
   void should_refuse_another_pharmacys_prescription_as_unknown() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
-    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
     var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
     var horizontePrescription = data.prescription(carlos, REGISTERED_AT);
 
     ResponseSpec response =
@@ -249,8 +255,7 @@ class RegisterOrderTest extends HttpSeamTest {
                 "prescriptionId", horizontePrescription.value().toString()));
 
     expectRefusal(response, "prescriptionId", "UNKNOWN");
-    assertThat(ordersOf(primavera)).isEmpty();
-    assertThat(ordersOf(horizonte)).isEmpty();
+    expectNoOrdersFor(salesAgent, carlos);
   }
 
   @Test
@@ -258,8 +263,9 @@ class RegisterOrderTest extends HttpSeamTest {
   void should_refuse_a_prescription_that_doesnt_exist_as_unknown() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
-    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
-    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
 
     ResponseSpec response =
         register(
@@ -269,8 +275,7 @@ class RegisterOrderTest extends HttpSeamTest {
                 "prescriptionId", UUID.randomUUID().toString()));
 
     expectRefusal(response, "prescriptionId", "UNKNOWN");
-    assertThat(ordersOf(primavera)).isEmpty();
-    assertThat(ordersOf(horizonte)).isEmpty();
+    expectNoOrdersFor(salesAgent, carlos);
   }
 
   @Test
@@ -279,8 +284,9 @@ class RegisterOrderTest extends HttpSeamTest {
       throws Exception {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
-    signIn.signIn(data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT)));
-    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
 
     // Sent past the spec's validator, which fails this answer: the spec's 400 declares the refused
     // input's problem alone, and this 400 is a plain Problem (docs/conventions/api.md).
@@ -301,7 +307,7 @@ class RegisterOrderTest extends HttpSeamTest {
         """,
         response.body(),
         JSONCompareMode.STRICT);
-    assertThat(ordersOf(primavera)).isEmpty();
+    expectNoOrdersFor(salesAgent, carlos);
   }
 
   private ResponseSpec register(Map<String, String> body) {
@@ -313,36 +319,32 @@ class RegisterOrderTest extends HttpSeamTest {
   }
 
   // The id is the one value the test can't know before the answer, so it is read from it first.
-  private static UUID registeredId(ResponseSpec response, String expected) {
+  private static UUID registeredId(ResponseSpec response, Function<UUID, String> expected) {
     byte[] body =
         response.expectStatus().isCreated().expectBody().returnResult().getResponseBodyContent();
     String json = new String(body, StandardCharsets.UTF_8);
 
     UUID id = UUID.fromString(JsonPath.read(json, "$.id"));
     try {
-      JSONAssert.assertEquals(expected.formatted(id), json, JSONCompareMode.STRICT);
+      JSONAssert.assertEquals(expected.apply(id), json, JSONCompareMode.STRICT);
     } catch (JSONException malformed) {
       throw new AssertionError("The answer isn't JSON: " + json, malformed);
     }
     return id;
   }
 
-  private List<StoredOrder> ordersOf(Pharmacy pharmacy) {
-    return owner
-        .sql(
-            """
-            SELECT id, prescription_id, registered_by
-            FROM app_order
-            WHERE pharmacy_id = ?
-            ORDER BY id
-            """)
-        .param(pharmacy.id().value())
-        .query((row, rowNumber) ->
-            new StoredOrder(
-                row.getObject("id", UUID.class),
-                row.getObject("prescription_id", UUID.class),
-                row.getObject("registered_by", UUID.class)))
-        .list();
+  // Signs in each user in turn, so the user a test signed in before is signed out after.
+  private void expectNoOrdersFor(User... users) {
+    for (User user : users) {
+      signIn.signIn(user);
+      http.get()
+          .uri("/api/orders")
+          .exchange()
+          .expectStatus()
+          .isOk()
+          .expectBody()
+          .json("[]", JsonCompareMode.STRICT);
+    }
   }
 
   private static void expectRefusal(ResponseSpec response, String field, String code) {
@@ -364,6 +366,4 @@ class RegisterOrderTest extends HttpSeamTest {
                 .formatted(field, code),
             JsonCompareMode.STRICT);
   }
-
-  private record StoredOrder(UUID id, UUID prescriptionId, UUID registeredBy) {}
 }

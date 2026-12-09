@@ -27,6 +27,6 @@ class PrescriptionController implements PrescriptionsApi {
     RegisterPrescriptionUseCase.Result registered =
         registerPrescription.registerPrescription(command);
 
-    return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toDto(registered));
+    return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toDto(registered.prescription()));
   }
 }

@@ -1,7 +1,11 @@
 package dev.ampolatech.adapter.in.web.rest;
 
 import dev.ampolatech.adapter.in.web.rest.model.PrescriptionDto;
+import dev.ampolatech.adapter.in.web.rest.model.PrescriptionFileDto;
 import dev.ampolatech.domain.Actor;
+import dev.ampolatech.domain.Prescription;
+import dev.ampolatech.domain.PrescriptionFile;
+import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.port.in.RegisterPrescriptionUseCase;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -27,7 +31,14 @@ class PrescriptionWebMapper {
     }
   }
 
-  PrescriptionDto toDto(RegisterPrescriptionUseCase.Result registered) {
-    return new PrescriptionDto(registered.id().value());
+  PrescriptionDto toDto(Prescription prescription) {
+    return toDto(
+        prescription.id(), prescription.files().stream().map(PrescriptionFile::name).toList());
+  }
+
+  /** A prescription by its id and its files' names, in their order. */
+  PrescriptionDto toDto(PrescriptionId id, List<String> fileNames) {
+    return new PrescriptionDto(
+        id.value(), fileNames.stream().map(PrescriptionFileDto::new).toList());
   }
 }

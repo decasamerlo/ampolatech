@@ -8,6 +8,7 @@ import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.port.in.RegisterOrderUseCase;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Component;
 class OrderWebMapper {
 
   private final UserWebMapper userMapper;
+  private final PrescriptionWebMapper prescriptionMapper;
 
   RegisterOrderUseCase.Command toCommand(Actor actor, RegisterOrderRequestDto request) {
     return new RegisterOrderUseCase.Command(
@@ -27,12 +29,20 @@ class OrderWebMapper {
         Optional.ofNullable(request.prescriptionId()).map(PrescriptionId::of));
   }
 
-  OrderDto toDto(Order order, User registeredBy) {
+  /**
+   * {@code prescriptionFileNames} names the files of the order's prescription, in their order. The
+   * prescription is left out when the order has none.
+   */
+  OrderDto toDto(Order order, User registeredBy, List<String> prescriptionFileNames) {
     return new OrderDto(
         order.id().value(),
         order.patientName(),
         order.doctorName(),
         order.registeredAt().atOffset(ZoneOffset.UTC),
-        userMapper.toDto(registeredBy));
+        userMapper.toDto(registeredBy),
+        order
+            .prescriptionId()
+            .map(id -> prescriptionMapper.toDto(id, prescriptionFileNames))
+            .orElse(null));
   }
 }

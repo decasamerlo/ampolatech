@@ -70,7 +70,10 @@ class RegisterPrescriptionTest extends HttpSeamTest {
             new FilePart("receita.pdf", "application/pdf", scan),
             new FilePart("verso.jpg", "image/jpeg", photo));
 
-    UUID id = registeredId(response);
+    Registered registered = registered(response);
+    UUID id = registered.id();
+    assertThat(registered.files())
+        .containsExactly(new RegisteredFile("receita.pdf"), new RegisteredFile("verso.jpg"));
     assertThat(prescriptionsOf(primavera))
         .containsExactly(new StoredPrescription(id, REGISTERED_AT, salesAgent.id().value()));
     assertThat(filesOf(id))
@@ -329,6 +332,10 @@ class RegisterPrescriptionTest extends HttpSeamTest {
   }
 
   private static UUID registeredId(ResponseSpec response) {
+    return registered(response).id();
+  }
+
+  private static Registered registered(ResponseSpec response) {
     Registered registered =
         response
             .expectStatus()
@@ -337,7 +344,7 @@ class RegisterPrescriptionTest extends HttpSeamTest {
             .returnResult()
             .getResponseBody();
     assertThat(registered).isNotNull();
-    return registered.id();
+    return registered;
   }
 
   private List<StoredPrescription> prescriptionsOf(Pharmacy pharmacy) {
@@ -409,7 +416,9 @@ class RegisterPrescriptionTest extends HttpSeamTest {
     }
   }
 
-  private record Registered(UUID id) {}
+  private record Registered(UUID id, List<RegisteredFile> files) {}
+
+  private record RegisteredFile(String name) {}
 
   private record StoredPrescription(UUID id, Instant registeredAt, UUID registeredBy) {}
 
