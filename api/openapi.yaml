@@ -61,6 +61,57 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "500":
           $ref: "#/components/responses/InternalServerError"
+  /api/orders/{orderId}/prescription/files/{position}:
+    get:
+      operationId: getOrderPrescriptionFile
+      summary: One file of an order's prescription
+      tags: [orders]
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: position
+          in: path
+          required: true
+          description: >-
+            The file's place among the prescription's files, counting from 0,
+            in the order they were registered.
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: >-
+            The file's content, as its media type, to be shown inline.
+          headers:
+            Content-Disposition:
+              description: >-
+                inline, with the name the file was registered with.
+              required: true
+              schema:
+                type: string
+          # type: string with format: binary, OpenAPI 3.0's form: the one the
+          # backend's generator types as a body (docs/conventions/api.md).
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /api/prescriptions:
     post:
       operationId: registerPrescription
@@ -99,6 +150,12 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Something the request named isn't there.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/NotFoundProblem"
     InternalServerError:
       description: An error the server didn't expect.
       content:
@@ -252,6 +309,40 @@ components:
           minItems: 1
           items:
             $ref: "#/components/schemas/FieldError"
+    # Something a request named that isn't there (ADR 0013): Problem's five
+    # members, with the type pinned and the code that names what is missing.
+    NotFoundProblem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          description: A URI reference that identifies the problem type.
+          type: string
+          format: uri-reference
+          const: /problems/not-found
+        title:
+          description: A short, human-readable summary of the problem type.
+          type: string
+        status:
+          description: The HTTP status code of this occurrence of the problem.
+          type: integer
+          minimum: 100
+          maximum: 599
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          type: string
+        instance:
+          description: A URI reference that identifies this occurrence of the problem.
+          type: string
+          format: uri-reference
+        code:
+          description: >-
+            What is missing. ORDER_NOT_FOUND: the signed-in user's pharmacy
+            has no order with the id. PRESCRIPTION_NOT_FOUND: the order has no
+            prescription. FILE_NOT_FOUND: the prescription has no file at the
+            position.
+          type: string
+          enum: [ORDER_NOT_FOUND, PRESCRIPTION_NOT_FOUND, FILE_NOT_FOUND]
     FieldError:
       type: object
       required: [field, code]

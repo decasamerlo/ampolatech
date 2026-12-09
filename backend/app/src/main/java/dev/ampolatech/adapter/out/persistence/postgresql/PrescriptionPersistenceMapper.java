@@ -1,5 +1,6 @@
 package dev.ampolatech.adapter.out.persistence.postgresql;
 
+import dev.ampolatech.domain.FileContent;
 import dev.ampolatech.domain.Prescription;
 import dev.ampolatech.domain.PrescriptionFile;
 import java.util.List;
@@ -34,5 +35,10 @@ class PrescriptionPersistenceMapper {
         file.name(),
         file.mediaType(),
         file.content().bytes());
+  }
+
+  PrescriptionFile toDomainFile(PrescriptionFileEntity entity) {
+    return new PrescriptionFile(
+        entity.getName(), entity.getMediaType(), new FileContent(entity.getContent()));
   }
 }

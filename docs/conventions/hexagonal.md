@@ -86,7 +86,7 @@ A method's prefix says what absence means, in driving and driven ports alike:
 
 ### Who implements a driving port
 
-**The application service of the operation's aggregate**, named `{Aggregate}ApplicationService`, in `core`'s `application` package: `UserApplicationService` implements `GetSignedInUserQuery`. One service holds every operation of its aggregate, and each caller sees only the port it uses. Like the rest of `core`, it depends on no framework, so it carries no framework's annotation and the composition root builds it.
+**The application service of the operation's aggregate**, named `{Aggregate}ApplicationService`, in `core`'s `application` package: `UserApplicationService` implements `GetSignedInUserQuery`. One service holds every operation of its aggregate, and each caller sees only the port it uses. An operation that reads more than one aggregate belongs to the aggregate its path starts from, after `/api`: `getOrderPrescriptionFile`, at `/api/orders/{orderId}/prescription/files/{position}`, reads an order and then its prescription's file, so `OrderApplicationService` implements it. Like the rest of `core`, it depends on no framework, so it carries no framework's annotation and the composition root builds it.
 
 **An application service only coordinates**: it reads through a port, calls the domain, and writes through another port. Where the permission check runs is #116's to decide.
 
@@ -106,7 +106,7 @@ A method's prefix says what absence means, in driving and driven ports alike:
 
 How `core` tells a driving adapter that an operation can't go on, and where that becomes a response. [ADR 0013](../adr/0013-problem-type-and-codes.md) decides what the client gets, and [api.md](api.md) how the spec declares it.
 
-- **`core` signals what a client acts on with one of two exceptions, each in `domain`, carrying a code, and named after its category as its problem schema is ([api.md](api.md))**: a refused input, which also carries the field it refused, and a not-found. Both are technical terms, not the domain's, so `GLOSSARY.md` takes neither. Each joins `domain` in the change that brings the first operation throwing it.
+- **`core` signals what a client acts on with one of two exceptions, each in `domain`, carrying a code, and named after its category as its problem schema is ([api.md](api.md))**: a refused input, which also carries the field it refused, and a not-found. Both are technical terms, not the domain's, so `GLOSSARY.md` takes neither.
 - **A new category waits for its first case**: a conflict, a refusal by a rule, and a refused permission (#116).
 - **The domain refuses an input whatever the spec's schema checked.** A compact constructor and `create(…)` check their rules and throw the refused input with the field and its code. A service's refusal does the same, and so does a `Command`'s, for any input it refuses that isn't missing.
 - **A value object's refusal names the component it refused, and whoever holds the value object in a list names the element by its position instead.** A `FileContent` with no bytes refuses `bytes`, and `PrescriptionApplicationService`, which knows where the file sits in the request, refuses `files[1]`, the name `Prescription.create(…)` gives a file it refuses ([api.md](api.md)).

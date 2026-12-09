@@ -2,12 +2,15 @@ package dev.ampolatech.application;
 
 import dev.ampolatech.domain.Actor;
 import dev.ampolatech.domain.InvalidInputException;
+import dev.ampolatech.domain.NotFoundException;
 import dev.ampolatech.domain.Order;
 import dev.ampolatech.domain.OrderId;
 import dev.ampolatech.domain.PharmacyId;
+import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.PrescriptionId;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.domain.UserId;
+import dev.ampolatech.port.in.GetOrderPrescriptionFileQuery;
 import dev.ampolatech.port.in.ListOrdersQuery;
 import dev.ampolatech.port.in.RegisterOrderUseCase;
 import dev.ampolatech.port.out.OrderRepositoryPort;
@@ -24,7 +27,8 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
-public class OrderApplicationService implements ListOrdersQuery, RegisterOrderUseCase {
+public class OrderApplicationService
+    implements ListOrdersQuery, RegisterOrderUseCase, GetOrderPrescriptionFileQuery {
 
   private final OrderRepositoryPort orders;
   private final UserRepositoryPort users;
@@ -101,5 +105,22 @@ public class OrderApplicationService implements ListOrdersQuery, RegisterOrderUs
     if (prescriptionId.isPresent() && !prescriptions.existsById(prescriptionId.get(), pharmacyId)) {
       throw new InvalidInputException("prescriptionId", InvalidInputException.Code.UNKNOWN);
     }
+  }
+
+  @Override
+  public PrescriptionFile getOrderPrescriptionFile(Actor actor, OrderId orderId, int position) {
+    Order order =
+        orders
+            .findById(orderId, actor.pharmacyId())
+            .orElseThrow(() -> new NotFoundException(NotFoundException.Code.ORDER_NOT_FOUND));
+    PrescriptionId prescriptionId =
+        order
+            .prescriptionId()
+            .orElseThrow(
+                () -> new NotFoundException(NotFoundException.Code.PRESCRIPTION_NOT_FOUND));
+
+    return prescriptions
+        .findFile(prescriptionId, position, actor.pharmacyId())
+        .orElseThrow(() -> new NotFoundException(NotFoundException.Code.FILE_NOT_FOUND));
   }
 }
