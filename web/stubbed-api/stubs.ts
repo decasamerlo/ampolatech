@@ -48,6 +48,18 @@ export const oneOrder = [
 	},
 ] satisfies Order[];
 
+export const orderWithPrescription = {
+	id: "a4e2c6b8-1d3f-4a5c-8e7b-9f0d2c4e6a8b",
+	patientName: "Marina Duarte",
+	doctorName: "Dr. Paulo Reis",
+	registeredAt: "2026-11-27T14:30:00Z",
+	registeredBy: { name: "Joana Exemplo" },
+	prescription: {
+		id: "c9e1a3b5-7d2f-4b6c-a8e0-1f3d5b7c9e2a",
+		files: [{ name: "frente.jpg" }, { name: "verso ção.pdf" }],
+	},
+} satisfies Order;
+
 export const serverError = {
 	title: "Internal Server Error",
 	status: 500,

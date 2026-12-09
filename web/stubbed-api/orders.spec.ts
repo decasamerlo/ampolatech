@@ -1,5 +1,5 @@
 import { answer, expect, holdPending, test } from "./api";
-import { noOrders, oneOrder, salesAgent } from "./stubs";
+import { noOrders, oneOrder, orderWithPrescription, salesAgent } from "./stubs";
 
 test("the orders page says it is loading while the orders are read", async ({
 	page,
@@ -67,4 +67,46 @@ test("the orders page says the pharmacy has no orders yet", async ({
 			exact: true,
 		}),
 	).toBeVisible();
+});
+
+// Each link is checked, not followed: the stubs answer the page that opens
+// it, and the new tab's request would leave the browser
+// (docs/conventions/testing.md).
+test("an order links each file of its prescription, each opening in a new tab", async ({
+	page,
+}) => {
+	await answer(page, "GET /api/me", salesAgent);
+	await answer(page, "GET /api/orders", [orderWithPrescription]);
+
+	await page.goto("/orders");
+
+	const order = page.getByRole("main").getByRole("listitem");
+	await expect(order.getByRole("link")).toHaveText([
+		"frente.jpg",
+		"verso ção.pdf",
+	]);
+	for (const [position, name] of ["frente.jpg", "verso ção.pdf"].entries()) {
+		const link = order.getByRole("link", { name });
+		await expect(link).toHaveAttribute(
+			"href",
+			`/api/orders/a4e2c6b8-1d3f-4a5c-8e7b-9f0d2c4e6a8b/prescription/files/${position}`,
+		);
+		await expect(link).toHaveAttribute("target", "_blank");
+		await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+	}
+});
+
+test("an order with no prescription says so where its links would be", async ({
+	page,
+}) => {
+	await answer(page, "GET /api/me", salesAgent);
+	await answer(page, "GET /api/orders", oneOrder);
+
+	await page.goto("/orders");
+
+	const order = page.getByRole("main").getByRole("listitem");
+	await expect(
+		order.getByRole("definition").getByText("sem receita", { exact: true }),
+	).toBeVisible();
+	await expect(order.getByRole("link")).toHaveCount(0);
 });
