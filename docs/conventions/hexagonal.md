@@ -51,6 +51,20 @@ How a type in `core`'s `domain` package is written.
 
 **The first aggregate that changes after it is registered becomes a class**, most likely a user or a pharmacy being renamed: a private constructor, `create(…)` for a new one and `reconstitute(…)` for a stored one. Entities and domain services wait for that aggregate, or for the first aggregate that holds an entity.
 
+### The audit trail
+
+Every aggregate records when it was created and by whom, when it was last written and by whom, and when it was removed and by whom. The six are the components of `AuditTrail`, a record in `domain`; the columns that store them are in [database-naming.md](database-naming.md#the-audit-trails-columns).
+
+- **Every aggregate holds one `AuditTrail` as a component, and stays a record.** The six live in `AuditTrail` alone. A part inside an aggregate, such as a `PrescriptionFile`, has no trail of its own.
+- **`createdAt` and `updatedAt` are `Instant`s, always present.** `createdBy` and `updatedBy` are `Optional<UserId>`s, empty when no user wrote the aggregate, as with a pharmacy or a user the database's owner inserts.
+- **A removed aggregate keeps its row.** A delete is soft: it sets `deletedAt` and `deletedBy`, both empty while the aggregate is live, and `deletedBy` stays empty when no user deleted it. `AuditTrail` refuses a `deletedBy` without a `deletedAt`.
+- **Every write stamps `updatedAt` and `updatedBy`**, a soft delete included, which sets the deleted pair and the updated pair to the same instant and actor. The updated pair then always names the aggregate's last write.
+- **Registering an aggregate creates it.** When and by whom an order or a prescription was registered is its `createdAt` and `createdBy`, and the API answers them under those names; no aggregate holds a second pair for it. A user registers every order and prescription, so each refuses a trail whose `createdBy` is empty.
+- **The application service fills the trail by hand**, from its `Clock` and the actor: it passes `AuditTrail.created(at, by)` to `create(…)`, with the one instant it read for the operation and the actor's user. `AuditTrail.created` sets both the created and the updated pair, and leaves the deleted pair empty. In the persistence adapter, `AuditTrailPersistenceMapper` turns an `AuditTrail` into its `AuditTrailColumns` and back, and each root's `{Aggregate}PersistenceMapper` takes it, as a mapper takes another's. No framework annotation fills any of the six, and [database-naming.md](database-naming.md#the-audit-trails-columns) keeps defaults and triggers off their columns.
+- **The trail is no history.** It says who last wrote an aggregate, and keeps nothing of what it held before.
+
+The options weighed are in #176's closing comment: which aggregates carry the trail, whether registering keeps a pair of its own, what the trail is named, where it is declared, who fills it, and an audit log.
+
 ## Ports
 
 A port is an interface the application owns, in `core`: a driving port in `port.in`, a driven port in `port.out`. Every top-level type in `port..` is an interface, which `ArchitectureTest` checks; a port's `Command` and `Result` nest inside it. A driving adapter calls a driving port, and a driven adapter implements a driven port, so a request reaches the database or another system only through the application. A driving adapter's allow-list names the driving ports alone.

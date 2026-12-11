@@ -21,6 +21,6 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 - **An agent skips a deferred issue in every list of the open issues**: it implements, triages or relabels one only after the author says its trigger fired.
 - **The issue stays open, with `deferred` as its only triage label.** A list of the open issues then still shows it when its trigger fires, which a closed issue never does.
-- **Its body names the trigger in a line that starts `**Revisit:**`**, by number where an open issue stands for it: #176's reads "once #2's slice is delivered". A trigger no issue stands for is written out, as #5's is: "before a second pharmacy's data goes in".
+- **Its body names the trigger in a line that starts `**Revisit:**`**, by number where an open issue stands for it: #183's reads "when #42 decides where AmpolaTech is deployed". A trigger no issue stands for is written out, as #5's is: "before a second pharmacy's data goes in".
 - **It blocks no issue**: an edge it held is removed when it is deferred.
-- **A `Decide …` question that waits is deferred the same way**, open and pending, as #176 and #177 are.
+- **A `Decide …` question that waits is deferred the same way**, open and pending, as #177 and #183 are.
