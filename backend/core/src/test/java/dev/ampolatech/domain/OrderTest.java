@@ -1,6 +1,7 @@
 package dev.ampolatech.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
@@ -21,8 +22,17 @@ class OrderTest {
   private static final String DOCTOR_NAME = "Dr. Paulo Reis";
   private static final Optional<PrescriptionId> PRESCRIPTION_ID =
       Optional.of(PrescriptionId.of(UUID.randomUUID()));
-  private static final Instant REGISTERED_AT = Instant.parse("2026-11-28T22:13:00Z");
-  private static final UserId REGISTERED_BY = UserId.of(UUID.randomUUID());
+  private static final Instant CREATED_AT = Instant.parse("2026-11-28T22:13:00Z");
+  private static final UserId CREATED_BY = UserId.of(UUID.randomUUID());
+  private static final AuditTrail AUDIT_TRAIL = AuditTrail.created(CREATED_AT, CREATED_BY);
+  private static final AuditTrail NO_CREATOR =
+      new AuditTrail(
+          CREATED_AT,
+          Optional.empty(),
+          CREATED_AT,
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty());
 
   @Test
   @DisplayName("should accept a patient's name of a single character")
@@ -82,19 +92,12 @@ class OrderTest {
             "  Marina Duarte\t",
             "\nDr. Paulo Reis ",
             PRESCRIPTION_ID,
-            REGISTERED_AT,
-            REGISTERED_BY);
+            AUDIT_TRAIL);
 
     assertThat(order)
         .isEqualTo(
             new Order(
-                ID,
-                PHARMACY_ID,
-                "Marina Duarte",
-                "Dr. Paulo Reis",
-                PRESCRIPTION_ID,
-                REGISTERED_AT,
-                REGISTERED_BY));
+                ID, PHARMACY_ID, "Marina Duarte", "Dr. Paulo Reis", PRESCRIPTION_ID, AUDIT_TRAIL));
   }
 
   @Test
@@ -102,13 +105,7 @@ class OrderTest {
   void should_keep_the_whitespace_inside_a_name_it_registers() {
     var order =
         Order.create(
-            ID,
-            PHARMACY_ID,
-            "Marina  Duarte",
-            "Dr. Paulo Reis",
-            PRESCRIPTION_ID,
-            REGISTERED_AT,
-            REGISTERED_BY);
+            ID, PHARMACY_ID, "Marina  Duarte", "Dr. Paulo Reis", PRESCRIPTION_ID, AUDIT_TRAIL);
 
     assertThat(order.patientName()).isEqualTo("Marina  Duarte");
     assertThat(order.doctorName()).isEqualTo("Dr. Paulo Reis");
@@ -120,15 +117,7 @@ class OrderTest {
     InvalidInputException refused =
         catchThrowableOfType(
             InvalidInputException.class,
-            () ->
-                Order.create(
-                    ID,
-                    PHARMACY_ID,
-                    "   ",
-                    DOCTOR_NAME,
-                    PRESCRIPTION_ID,
-                    REGISTERED_AT,
-                    REGISTERED_BY));
+            () -> Order.create(ID, PHARMACY_ID, "   ", DOCTOR_NAME, PRESCRIPTION_ID, AUDIT_TRAIL));
 
     assertThat(refused.field()).isEqualTo("patientName");
     assertThat(refused.code()).isEqualTo(Code.BLANK);
@@ -139,29 +128,15 @@ class OrderTest {
   void should_reject_a_null_id() {
     assertThatNullPointerException()
         .isThrownBy(() ->
-            new Order(
-                null,
-                PHARMACY_ID,
-                PATIENT_NAME,
-                DOCTOR_NAME,
-                PRESCRIPTION_ID,
-                REGISTERED_AT,
-                REGISTERED_BY));
+            new Order(null, PHARMACY_ID, PATIENT_NAME, DOCTOR_NAME, PRESCRIPTION_ID, AUDIT_TRAIL));
   }
 
   @Test
   @DisplayName("should reject a null pharmacy id")
   void should_reject_a_null_pharmacy_id() {
     assertThatNullPointerException()
-        .isThrownBy(() ->
-            new Order(
-                ID,
-                null,
-                PATIENT_NAME,
-                DOCTOR_NAME,
-                PRESCRIPTION_ID,
-                REGISTERED_AT,
-                REGISTERED_BY));
+        .isThrownBy(
+            () -> new Order(ID, null, PATIENT_NAME, DOCTOR_NAME, PRESCRIPTION_ID, AUDIT_TRAIL));
   }
 
   @Test
@@ -174,9 +149,8 @@ class OrderTest {
   @DisplayName("should reject a null patient's name to register")
   void should_reject_a_null_patients_name_to_register() {
     assertThatNullPointerException()
-        .isThrownBy(() ->
-            Order.create(
-                ID, PHARMACY_ID, null, DOCTOR_NAME, PRESCRIPTION_ID, REGISTERED_AT, REGISTERED_BY));
+        .isThrownBy(
+            () -> Order.create(ID, PHARMACY_ID, null, DOCTOR_NAME, PRESCRIPTION_ID, AUDIT_TRAIL));
   }
 
   @Test
@@ -189,15 +163,8 @@ class OrderTest {
   @DisplayName("should reject a null doctor's name to register")
   void should_reject_a_null_doctors_name_to_register() {
     assertThatNullPointerException()
-        .isThrownBy(() ->
-            Order.create(
-                ID,
-                PHARMACY_ID,
-                PATIENT_NAME,
-                null,
-                PRESCRIPTION_ID,
-                REGISTERED_AT,
-                REGISTERED_BY));
+        .isThrownBy(
+            () -> Order.create(ID, PHARMACY_ID, PATIENT_NAME, null, PRESCRIPTION_ID, AUDIT_TRAIL));
   }
 
   @Test
@@ -207,26 +174,23 @@ class OrderTest {
   }
 
   @Test
-  @DisplayName("should reject a null instant of registration")
-  void should_reject_a_null_instant_of_registration() {
+  @DisplayName("should reject a null audit trail")
+  void should_reject_a_null_audit_trail() {
     assertThatNullPointerException()
-        .isThrownBy(() ->
-            new Order(
-                ID, PHARMACY_ID, PATIENT_NAME, DOCTOR_NAME, PRESCRIPTION_ID, null, REGISTERED_BY));
+        .isThrownBy(
+            () -> new Order(ID, PHARMACY_ID, PATIENT_NAME, DOCTOR_NAME, PRESCRIPTION_ID, null));
   }
 
   @Test
-  @DisplayName("should reject a null registering user")
-  void should_reject_a_null_registering_user() {
-    assertThatNullPointerException()
+  @DisplayName("should reject an audit trail that names no user who created the order")
+  void should_reject_an_audit_trail_that_names_no_user_who_created_the_order() {
+    assertThatIllegalArgumentException()
         .isThrownBy(() ->
-            new Order(
-                ID, PHARMACY_ID, PATIENT_NAME, DOCTOR_NAME, PRESCRIPTION_ID, REGISTERED_AT, null));
+            new Order(ID, PHARMACY_ID, PATIENT_NAME, DOCTOR_NAME, PRESCRIPTION_ID, NO_CREATOR));
   }
 
   private static Order order(
       String patientName, String doctorName, Optional<PrescriptionId> prescriptionId) {
-    return new Order(
-        ID, PHARMACY_ID, patientName, doctorName, prescriptionId, REGISTERED_AT, REGISTERED_BY);
+    return new Order(ID, PHARMACY_ID, patientName, doctorName, prescriptionId, AUDIT_TRAIL);
   }
 }

@@ -9,5 +9,5 @@ interface SpringDataOrderRepository extends JpaRepository<OrderEntity, UUID> {
 
   Optional<OrderEntity> findByIdAndPharmacyId(UUID id, UUID pharmacyId);
 
-  List<OrderEntity> findByPharmacyIdOrderByRegisteredAtDescIdDesc(UUID pharmacyId);
+  List<OrderEntity> findByPharmacyIdOrderByAuditTrailCreatedAtDescIdDesc(UUID pharmacyId);
 }

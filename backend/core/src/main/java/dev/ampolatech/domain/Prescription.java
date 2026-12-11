@@ -1,22 +1,18 @@
 package dev.ampolatech.domain;
 
 import dev.ampolatech.domain.InvalidInputException.Code;
-import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 /**
  * The document a doctor wrote, as the sales agent received it: one or more files, in the order they
- * arrived. It needs no order. {@code registeredBy} is the user who registered it, who works for the
- * prescription's pharmacy. {@code files} is an unmodifiable copy of the list given.
+ * arrived. It needs no order. Its {@code auditTrail} names the user who registered it, who works
+ * for the prescription's pharmacy, as its creator. {@code files} is an unmodifiable copy of the
+ * list given.
  */
 public record Prescription(
-    PrescriptionId id,
-    PharmacyId pharmacyId,
-    List<PrescriptionFile> files,
-    Instant registeredAt,
-    UserId registeredBy) {
+    PrescriptionId id, PharmacyId pharmacyId, List<PrescriptionFile> files, AuditTrail auditTrail) {
 
   /** The largest file a prescription is registered with, in bytes: 10 MB. */
   private static final int MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -28,8 +24,10 @@ public record Prescription(
     Objects.requireNonNull(id, "id must not be null");
     Objects.requireNonNull(pharmacyId, "pharmacyId must not be null");
     Objects.requireNonNull(files, "files must not be null");
-    Objects.requireNonNull(registeredAt, "registeredAt must not be null");
-    Objects.requireNonNull(registeredBy, "registeredBy must not be null");
+    Objects.requireNonNull(auditTrail, "auditTrail must not be null");
+    if (auditTrail.createdBy().isEmpty()) {
+      throw new IllegalArgumentException("a prescription is created by a user");
+    }
     // List.copyOf also refuses a null file.
     files = List.copyOf(files);
     if (files.isEmpty()) {
@@ -46,8 +44,7 @@ public record Prescription(
       PrescriptionId id,
       PharmacyId pharmacyId,
       List<PrescriptionFile> files,
-      Instant registeredAt,
-      UserId registeredBy) {
+      AuditTrail auditTrail) {
     Objects.requireNonNull(files, "files must not be null");
     for (int position = 0; position < files.size(); position++) {
       PrescriptionFile file = files.get(position);
@@ -59,7 +56,7 @@ public record Prescription(
       }
     }
 
-    return new Prescription(id, pharmacyId, files, registeredAt, registeredBy);
+    return new Prescription(id, pharmacyId, files, auditTrail);
   }
 
   /**

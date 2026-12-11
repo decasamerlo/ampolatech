@@ -33,13 +33,13 @@ class OrderWebMapper {
    * {@code prescriptionFileNames} names the files of the order's prescription, in their order. The
    * prescription is left out when the order has none.
    */
-  OrderDto toDto(Order order, User registeredBy, List<String> prescriptionFileNames) {
+  OrderDto toDto(Order order, User createdBy, List<String> prescriptionFileNames) {
     return new OrderDto(
         order.id().value(),
         order.patientName(),
         order.doctorName(),
-        order.registeredAt().atOffset(ZoneOffset.UTC),
-        userMapper.toDto(registeredBy),
+        order.auditTrail().createdAt().atOffset(ZoneOffset.UTC),
+        userMapper.toDto(createdBy),
         order
             .prescriptionId()
             .map(id -> prescriptionMapper.toDto(id, prescriptionFileNames))

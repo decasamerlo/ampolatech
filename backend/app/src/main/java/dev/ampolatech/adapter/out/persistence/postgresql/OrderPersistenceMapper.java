@@ -4,12 +4,16 @@ import dev.ampolatech.domain.Order;
 import dev.ampolatech.domain.OrderId;
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.PrescriptionId;
-import dev.ampolatech.domain.UserId;
 import java.util.Optional;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class OrderPersistenceMapper {
+
+  private final AuditTrailPersistenceMapper auditTrails;
 
   Order toDomain(OrderEntity entity) {
     return new Order(
@@ -18,8 +22,7 @@ class OrderPersistenceMapper {
         entity.getPatientName(),
         entity.getDoctorName(),
         Optional.ofNullable(entity.getPrescriptionId()).map(PrescriptionId::of),
-        entity.getRegisteredAt(),
-        UserId.of(entity.getRegisteredBy()));
+        auditTrails.toDomain(entity.getAuditTrail()));
   }
 
   OrderEntity toEntity(Order order) {
@@ -29,7 +32,6 @@ class OrderPersistenceMapper {
         order.patientName(),
         order.doctorName(),
         order.prescriptionId().map(PrescriptionId::value).orElse(null),
-        order.registeredAt(),
-        order.registeredBy().value());
+        auditTrails.toColumns(order.auditTrail()));
   }
 }

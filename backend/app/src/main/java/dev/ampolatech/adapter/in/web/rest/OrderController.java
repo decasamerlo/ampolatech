@@ -38,7 +38,7 @@ class OrderController implements OrdersApi {
     return ResponseEntity.ok(
         results.stream()
             .map(result ->
-                mapper.toDto(result.order(), result.registeredBy(), result.prescriptionFileNames()))
+                mapper.toDto(result.order(), result.createdBy(), result.prescriptionFileNames()))
             .toList());
   }
 
@@ -51,7 +51,7 @@ class OrderController implements OrdersApi {
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(
             mapper.toDto(
-                registered.order(), registered.registeredBy(), registered.prescriptionFileNames()));
+                registered.order(), registered.createdBy(), registered.prescriptionFileNames()));
   }
 
   /**

@@ -1,6 +1,7 @@
 package dev.ampolatech.application;
 
 import dev.ampolatech.domain.Actor;
+import dev.ampolatech.domain.AuditTrail;
 import dev.ampolatech.domain.InvalidInputException;
 import dev.ampolatech.domain.NotFoundException;
 import dev.ampolatech.domain.Order;
@@ -43,17 +44,19 @@ public class OrderApplicationService
       return List.of();
     }
 
-    Map<UserId, User> registeringUsers = registeringUsersOf(pharmacyOrders, actor.pharmacyId());
+    Map<UserId, User> creators = creatorsOf(pharmacyOrders, actor.pharmacyId());
     Map<PrescriptionId, List<String>> fileNamesByPrescription =
         fileNamesByPrescriptionOf(pharmacyOrders, actor.pharmacyId());
     return pharmacyOrders.stream()
-        .map(order -> result(order, registeringUsers, fileNamesByPrescription))
+        .map(order -> result(order, creators, fileNamesByPrescription))
         .toList();
   }
 
-  private Map<UserId, User> registeringUsersOf(List<Order> pharmacyOrders, PharmacyId pharmacyId) {
+  private Map<UserId, User> creatorsOf(List<Order> pharmacyOrders, PharmacyId pharmacyId) {
     Set<UserId> userIds =
-        pharmacyOrders.stream().map(Order::registeredBy).collect(Collectors.toSet());
+        pharmacyOrders.stream()
+            .map(OrderApplicationService::creatorIdOf)
+            .collect(Collectors.toSet());
     return users.listByIds(userIds, pharmacyId).stream()
         .collect(Collectors.toMap(User::id, Function.identity()));
   }
@@ -76,20 +79,25 @@ public class OrderApplicationService
 
   private static ListOrdersQuery.Result result(
       Order order,
-      Map<UserId, User> registeringUsers,
+      Map<UserId, User> creators,
       Map<PrescriptionId, List<String>> fileNamesByPrescription) {
-    User registeredBy = registeringUsers.get(order.registeredBy());
-    if (registeredBy == null) {
+    User creator = creators.get(creatorIdOf(order));
+    if (creator == null) {
       throw new IllegalStateException(
           "The user "
-              + order.registeredBy().value()
+              + creatorIdOf(order).value()
               + ", who registered order "
               + order.id().value()
               + ", does not exist in pharmacy "
               + order.pharmacyId().value());
     }
     return new ListOrdersQuery.Result(
-        order, registeredBy, prescriptionFileNames(order, fileNamesByPrescription));
+        order, creator, prescriptionFileNames(order, fileNamesByPrescription));
+  }
+
+  // Order refuses an audit trail that names no creator.
+  private static UserId creatorIdOf(Order order) {
+    return order.auditTrail().createdBy().orElseThrow();
   }
 
   // Every prescription has a file, and an order refers only to a prescription of its own pharmacy,
@@ -116,7 +124,7 @@ public class OrderApplicationService
   @Override
   public RegisterOrderUseCase.Result registerOrder(RegisterOrderUseCase.Command command) {
     Actor actor = command.actor();
-    User registeredBy = registeringUser(actor);
+    User creator = creator(actor);
 
     Order order =
         Order.create(
@@ -125,8 +133,7 @@ public class OrderApplicationService
             command.patientName(),
             command.doctorName(),
             command.prescriptionId(),
-            clock.instant(),
-            actor.userId());
+            AuditTrail.created(clock.instant(), actor.userId()));
     refuseUnknown(order.prescriptionId(), actor.pharmacyId());
     List<String> prescriptionFileNames =
         order
@@ -136,10 +143,10 @@ public class OrderApplicationService
             .orElse(List.of());
     orders.save(order, actor.pharmacyId());
 
-    return new RegisterOrderUseCase.Result(order, registeredBy, prescriptionFileNames);
+    return new RegisterOrderUseCase.Result(order, creator, prescriptionFileNames);
   }
 
-  private User registeringUser(Actor actor) {
+  private User creator(Actor actor) {
     return users
         .findById(actor.userId(), actor.pharmacyId())
         .orElseThrow(() ->

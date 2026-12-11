@@ -74,8 +74,8 @@ class RegisterOrderTest extends HttpSeamTest {
           "id": "%s",
           "patientName": "Marina Duarte",
           "doctorName": "Dr. Paulo Reis",
-          "registeredAt": "2026-12-07T13:45:00Z",
-          "registeredBy": {"name": "Diego Alves"},
+          "createdAt": "2026-12-07T13:45:00Z",
+          "createdBy": {"name": "Diego Alves"},
           "prescription": {"id": "%s", "files": [{"name": "verso.jpg"}, {"name": "frente.pdf"}]}
         }
         """;
@@ -89,6 +89,36 @@ class RegisterOrderTest extends HttpSeamTest {
         .expectBody()
         .json("[" + expected.formatted(id, prescriptionId.value()) + "]", JsonCompareMode.STRICT);
     expectNoOrdersFor(carlos);
+  }
+
+  @Test
+  @DisplayName("should store who registered the order and when as the row's audit trail")
+  void should_store_who_registered_the_order_and_when_as_the_rows_audit_trail() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
+
+    ResponseSpec response =
+        register(Map.of("patientName", "Marina Duarte", "doctorName", "Dr. Paulo Reis"));
+
+    UUID id =
+        registeredId(
+            response,
+            orderId ->
+                """
+                {
+                  "id": "%s",
+                  "patientName": "Marina Duarte",
+                  "doctorName": "Dr. Paulo Reis",
+                  "createdAt": "2026-12-07T13:45:00Z",
+                  "createdBy": {"name": "Diego Alves"}
+                }
+                """
+                    .formatted(orderId));
+    assertThat(StoredAuditTrail.of("app_order", id))
+        .isEqualTo(StoredAuditTrail.writtenBy(salesAgent.id().value(), REGISTERED_AT));
   }
 
   @Test
@@ -109,8 +139,8 @@ class RegisterOrderTest extends HttpSeamTest {
           "id": "%s",
           "patientName": "Marina Duarte",
           "doctorName": "Dr. Paulo Reis",
-          "registeredAt": "2026-12-07T13:45:00Z",
-          "registeredBy": {"name": "Diego Alves"}
+          "createdAt": "2026-12-07T13:45:00Z",
+          "createdBy": {"name": "Diego Alves"}
         }
         """;
     UUID id = registeredId(response, expected::formatted);

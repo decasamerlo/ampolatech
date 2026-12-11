@@ -5,17 +5,21 @@ import dev.ampolatech.domain.Prescription;
 import dev.ampolatech.domain.PrescriptionFile;
 import java.util.List;
 import java.util.stream.IntStream;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class PrescriptionPersistenceMapper {
+
+  private final AuditTrailPersistenceMapper auditTrails;
 
   PrescriptionEntity toEntity(Prescription prescription) {
     return new PrescriptionEntity(
         prescription.id().value(),
         prescription.pharmacyId().value(),
-        prescription.registeredAt(),
-        prescription.registeredBy().value());
+        auditTrails.toColumns(prescription.auditTrail()));
   }
 
   /** The prescription's files, each at its position in {@link Prescription#files()}. */

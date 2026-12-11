@@ -43,8 +43,8 @@ export const oneOrder = [
 		id: "5f0c7a2e-3b1d-4c8a-9e6f-2a7b8c9d0e1f",
 		patientName: "Maria Paciente",
 		doctorName: "Dr. Paulo Médico",
-		registeredAt: "2026-11-28T22:13:00Z",
-		registeredBy: { name: "Joana Exemplo" },
+		createdAt: "2026-11-28T22:13:00Z",
+		createdBy: { name: "Joana Exemplo" },
 	},
 ] satisfies Order[];
 
@@ -52,8 +52,8 @@ export const orderWithPrescription = {
 	id: "a4e2c6b8-1d3f-4a5c-8e7b-9f0d2c4e6a8b",
 	patientName: "Marina Duarte",
 	doctorName: "Dr. Paulo Reis",
-	registeredAt: "2026-11-27T14:30:00Z",
-	registeredBy: { name: "Joana Exemplo" },
+	createdAt: "2026-11-27T14:30:00Z",
+	createdBy: { name: "Joana Exemplo" },
 	prescription: {
 		id: "c9e1a3b5-7d2f-4b6c-a8e0-1f3d5b7c9e2a",
 		files: [{ name: "frente.jpg" }, { name: "verso ção.pdf" }],
@@ -69,8 +69,8 @@ export const registeredOrder = {
 	id: "8b1d3f4a-6c2e-4a9b-b7d5-1e3f5a7c9d2b",
 	patientName: "Marina Duarte",
 	doctorName: "Dr. Paulo Reis",
-	registeredAt: "2026-12-07T13:45:00Z",
-	registeredBy: { name: "Joana Exemplo" },
+	createdAt: "2026-12-07T13:45:00Z",
+	createdBy: { name: "Joana Exemplo" },
 } satisfies Order;
 
 export const registeredPrescription = {
