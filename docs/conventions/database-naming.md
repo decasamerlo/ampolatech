@@ -10,6 +10,8 @@ A table is named for one of its rows, in snake_case: `pharmacy`. A name built fr
 
 An entity names its table in `@Table`, and every column it maps in the annotation that maps it: `@Column` for a field and `@JoinColumn` for an association, `id` and `name` included. Each name is spelled exactly as the Liquibase changeset spells it: `@Table(name = "app_user")`, `@Column(name = "pharmacy_id")`.
 
+One exception: an entity that maps an aggregate's root names none of the six audit columns (*The audit trail's columns*). It holds an `AuditTrailColumns`, `@Embedded`, an `@Embeddable` record in the persistence adapter that names each of the six in its own `@Column`, so the names are written once for every table that has them.
+
 Left out, a name is derived. A table's comes from the entity class, so `PharmacyEntity` would map to `pharmacy_entity`. A column's comes from its field, through the physical naming strategy Spring Boot sets: `pharmacyId` maps to `pharmacy_id`, the column a reader expects. A column's name is written out all the same, for these reasons:
 
 - **A derived name ties the column to the field.** Renaming `PharmacyEntity.name` to `displayName`, with no name in its `@Column`, points the mapping at a `display_name` column the schema doesn't have, and the app refuses to start. With `@Column(name = "name")` kept, the app starts after the same rename. The written name keeps the column, not the queries: a Spring Data method such as `findByIdAndPharmacyId` names the field, so the app still refuses to start after `UserEntity.pharmacyId` is renamed.
@@ -27,3 +29,20 @@ PostgreSQL reserves `user` and `order` ([Appendix C](https://www.postgresql.org/
 The prefix belongs to the table's name and the names built from it, such as `app_user_pkey`. Everything else keeps the plain noun: the domain (`User`, `Order`), the JPA entity that maps the table (`UserEntity`, whose `@Table` names `app_user`), and a column that points at the table (`user_id`, named in the entity that maps it, as `UserEntity` names `pharmacy_id`).
 
 Another noun, `account` for `user` or `purchase` for `order`, would avoid the prefix. Neither works here: `account` would be read as the Google account a user signs in with ([ADR 0004](../adr/0004-google-sign-in.md)), and the glossary lists purchase, with request and sale, among the words to avoid for an order.
+
+## The audit trail's columns
+
+The table of an aggregate's root, `pharmacy`, `app_user`, `app_order` and `prescription`, stores the aggregate's `AuditTrail` ([hexagonal.md](hexagonal.md#the-audit-trail)) in six columns. A table that holds a part inside an aggregate, such as `prescription_file` or `app_user_role`, has none of them.
+
+| Column | Type | Null when |
+| --- | --- | --- |
+| `created_at` | `timestamptz` | never |
+| `created_by` | `uuid` | no user wrote the row; never in `app_order` and `prescription`, since a user registers each |
+| `updated_at` | `timestamptz` | never |
+| `updated_by` | `uuid` | no user wrote the row last |
+| `deleted_at` | `timestamptz` | the row is live |
+| `deleted_by` | `uuid` | the row is live, or no user deleted it |
+
+- **Each actor column has a foreign key to `app_user`**: `(pharmacy_id, created_by)` references `app_user (pharmacy_id, id)`, so the row names only a user of its own pharmacy. `pharmacy` has no `pharmacy_id`, and its keys start from `id`: `(id, created_by)`.
+- **A check refuses a `deleted_by` with a null `deleted_at`.** A `deleted_at` with a null `deleted_by` passes it.
+- **No column has a `DEFAULT`, and no trigger fills one.** The application service fills the trail, so every insert states both instants, the local seed's and the tests' own included.
