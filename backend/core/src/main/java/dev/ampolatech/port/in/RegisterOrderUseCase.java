@@ -32,5 +32,5 @@ public interface RegisterOrderUseCase {
    * {@code prescriptionFileNames} names the files of the prescription the order was registered
    * from, in their order, and is empty when the order has none.
    */
-  record Result(Order order, User registeredBy, List<String> prescriptionFileNames) {}
+  record Result(Order order, User createdBy, List<String> prescriptionFileNames) {}
 }

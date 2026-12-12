@@ -1,6 +1,7 @@
 package dev.ampolatech.application;
 
 import dev.ampolatech.domain.Actor;
+import dev.ampolatech.domain.AuditTrail;
 import dev.ampolatech.domain.FileContent;
 import dev.ampolatech.domain.InvalidInputException;
 import dev.ampolatech.domain.Prescription;
@@ -30,7 +31,11 @@ public class PrescriptionApplicationService implements RegisterPrescriptionUseCa
     List<PrescriptionFile> files = filesOf(command);
 
     Prescription prescription =
-        Prescription.create(ids.get(), actor.pharmacyId(), files, clock.instant(), actor.userId());
+        Prescription.create(
+            ids.get(),
+            actor.pharmacyId(),
+            files,
+            AuditTrail.created(clock.instant(), actor.userId()));
     prescriptions.save(prescription, actor.pharmacyId());
 
     return new RegisterPrescriptionUseCase.Result(prescription);

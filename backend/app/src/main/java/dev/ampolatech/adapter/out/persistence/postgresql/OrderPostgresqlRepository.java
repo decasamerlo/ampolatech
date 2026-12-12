@@ -25,11 +25,13 @@ class OrderPostgresqlRepository implements OrderRepositoryPort {
     return springData.findByIdAndPharmacyId(id.value(), pharmacyId.value()).map(mapper::toDomain);
   }
 
-  // Orders registered at the same instant come by id, so the list's order never changes between
+  // Orders created at the same instant come by id, so the list's order never changes between
   // two reads.
   @Override
   public List<Order> listNewestFirst(PharmacyId pharmacyId) {
-    return springData.findByPharmacyIdOrderByRegisteredAtDescIdDesc(pharmacyId.value()).stream()
+    return springData
+        .findByPharmacyIdOrderByAuditTrailCreatedAtDescIdDesc(pharmacyId.value())
+        .stream()
         .map(mapper::toDomain)
         .toList();
   }

@@ -25,14 +25,12 @@ export function OrderCard({ order }: { order: Order }) {
 			<div>
 				<dt className="text-sm text-slate-600">Registrado em</dt>
 				<dd>
-					<time dateTime={order.registeredAt}>
-						{dateAndTime(order.registeredAt)}
-					</time>
+					<time dateTime={order.createdAt}>{dateAndTime(order.createdAt)}</time>
 				</dd>
 			</div>
 			<div>
 				<dt className="text-sm text-slate-600">Registrado por</dt>
-				<dd className="break-words">{order.registeredBy.name}</dd>
+				<dd className="break-words">{order.createdBy.name}</dd>
 			</div>
 			<div className="col-span-2 md:col-span-4">
 				<dt className="text-sm text-slate-600">Receita</dt>

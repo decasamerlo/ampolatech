@@ -1,5 +1,6 @@
 package dev.ampolatech;
 
+import dev.ampolatech.domain.AuditTrail;
 import dev.ampolatech.domain.FileContent;
 import dev.ampolatech.domain.Order;
 import dev.ampolatech.domain.OrderId;
@@ -12,6 +13,7 @@ import dev.ampolatech.domain.Role;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.domain.UserId;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -27,23 +29,48 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 public class TestData {
 
+  /**
+   * When the database's owner writes each pharmacy and user, as no user: their actor columns are
+   * null, as the local seed's are.
+   */
+  private static final Instant WRITTEN_AT = Instant.parse("2026-12-01T09:00:00Z");
+
+  private static final AuditTrail WRITTEN_BY_NO_USER =
+      new AuditTrail(
+          WRITTEN_AT,
+          Optional.empty(),
+          WRITTEN_AT,
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty());
+
   private final JdbcClient owner = TestDatabase.owner();
 
   public Pharmacy pharmacy(String name) {
-    var pharmacy = new Pharmacy(PharmacyId.of(UUID.randomUUID()), name);
+    var pharmacy = new Pharmacy(PharmacyId.of(UUID.randomUUID()), name, WRITTEN_BY_NO_USER);
     owner
-        .sql("INSERT INTO pharmacy (id, name) VALUES (?, ?)")
-        .params(pharmacy.id().value(), pharmacy.name())
+        .sql("INSERT INTO pharmacy (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)")
+        .params(pharmacy.id().value(), pharmacy.name(), utc(WRITTEN_AT), utc(WRITTEN_AT))
         .update();
     return pharmacy;
   }
 
   public User user(Pharmacy pharmacy, String name, Set<Role> roles) {
-    var user = new User(UserId.of(UUID.randomUUID()), pharmacy.id(), name, roles);
+    var user =
+        new User(UserId.of(UUID.randomUUID()), pharmacy.id(), name, roles, WRITTEN_BY_NO_USER);
 
     owner
-        .sql("INSERT INTO app_user (id, pharmacy_id, name) VALUES (?, ?, ?)")
-        .params(user.id().value(), user.pharmacyId().value(), user.name())
+        .sql(
+            """
+            INSERT INTO app_user (id, pharmacy_id, name, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            """)
+        .params(
+            user.id().value(),
+            user.pharmacyId().value(),
+            user.name(),
+            utc(WRITTEN_AT),
+            utc(WRITTEN_AT))
         .update();
 
     for (Role role : user.roles()) {
@@ -76,20 +103,22 @@ public class TestData {
             PrescriptionId.of(UUID.randomUUID()),
             registeredBy.pharmacyId(),
             files,
-            registeredAt,
-            registeredBy.id());
+            AuditTrail.created(registeredAt, registeredBy.id()));
 
     owner
         .sql(
             """
-            INSERT INTO prescription (id, pharmacy_id, registered_at, registered_by)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO prescription
+              (id, pharmacy_id, created_at, created_by, updated_at, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?)
             """)
         .params(
             prescription.id().value(),
             prescription.pharmacyId().value(),
-            prescription.registeredAt().atOffset(ZoneOffset.UTC),
-            prescription.registeredBy().value())
+            utc(prescription.auditTrail().createdAt()),
+            uuid(prescription.auditTrail().createdBy()),
+            utc(prescription.auditTrail().updatedAt()),
+            uuid(prescription.auditTrail().updatedBy()))
         .update();
     for (int position = 0; position < prescription.files().size(); position++) {
       PrescriptionFile file = prescription.files().get(position);
@@ -129,8 +158,7 @@ public class TestData {
             patientName,
             doctorName,
             Optional.empty(),
-            registeredAt,
-            registeredBy.id()));
+            AuditTrail.created(registeredAt, registeredBy.id())));
   }
 
   /**
@@ -150,8 +178,7 @@ public class TestData {
             patientName,
             doctorName,
             Optional.of(prescriptionId),
-            registeredAt,
-            registeredBy.id()));
+            AuditTrail.created(registeredAt, registeredBy.id())));
   }
 
   private Order insert(Order order) {
@@ -159,9 +186,9 @@ public class TestData {
         .sql(
             """
             INSERT INTO app_order
-              (id, pharmacy_id, patient_name, doctor_name, prescription_id, registered_at,
-               registered_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+              (id, pharmacy_id, patient_name, doctor_name, prescription_id, created_at,
+               created_by, updated_at, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """)
         .params(
             order.id().value(),
@@ -169,10 +196,20 @@ public class TestData {
             order.patientName(),
             order.doctorName(),
             order.prescriptionId().map(PrescriptionId::value).orElse(null),
-            // The driver infers no SQL type for an Instant.
-            order.registeredAt().atOffset(ZoneOffset.UTC),
-            order.registeredBy().value())
+            utc(order.auditTrail().createdAt()),
+            uuid(order.auditTrail().createdBy()),
+            utc(order.auditTrail().updatedAt()),
+            uuid(order.auditTrail().updatedBy()))
         .update();
     return order;
+  }
+
+  private static UUID uuid(Optional<UserId> user) {
+    return user.map(UserId::value).orElse(null);
+  }
+
+  // The driver infers no SQL type for an Instant.
+  private static OffsetDateTime utc(Instant instant) {
+    return instant.atOffset(ZoneOffset.UTC);
   }
 }

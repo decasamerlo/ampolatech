@@ -84,6 +84,22 @@ class RegisterPrescriptionTest extends HttpSeamTest {
   }
 
   @Test
+  @DisplayName("should store who registered the prescription and when as the row's audit trail")
+  void should_store_who_registered_the_prescription_and_when_as_the_rows_audit_trail() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(salesAgent);
+
+    ResponseSpec response =
+        register(new FilePart("receita.pdf", "application/pdf", TestFiles.pdf(2_000)));
+
+    assertThat(StoredAuditTrail.of("prescription", registeredId(response)))
+        .isEqualTo(StoredAuditTrail.writtenBy(salesAgent.id().value(), REGISTERED_AT));
+  }
+
+  @Test
   @DisplayName("should store two files of 6 MB each")
   void should_store_two_files_of_6_mb_each() {
     var primavera = data.pharmacy("Farmácia Primavera");
@@ -351,7 +367,7 @@ class RegisterPrescriptionTest extends HttpSeamTest {
     return owner
         .sql(
             """
-            SELECT id, registered_at, registered_by
+            SELECT id, created_at, created_by
             FROM prescription
             WHERE pharmacy_id = ?
             ORDER BY id
@@ -360,8 +376,8 @@ class RegisterPrescriptionTest extends HttpSeamTest {
         .query((row, rowNumber) ->
             new StoredPrescription(
                 row.getObject("id", UUID.class),
-                row.getObject("registered_at", OffsetDateTime.class).toInstant(),
-                row.getObject("registered_by", UUID.class)))
+                row.getObject("created_at", OffsetDateTime.class).toInstant(),
+                row.getObject("created_by", UUID.class)))
         .list();
   }
 
@@ -420,7 +436,7 @@ class RegisterPrescriptionTest extends HttpSeamTest {
 
   private record RegisteredFile(String name) {}
 
-  private record StoredPrescription(UUID id, Instant registeredAt, UUID registeredBy) {}
+  private record StoredPrescription(UUID id, Instant createdAt, UUID createdBy) {}
 
   private record StoredFile(UUID pharmacyId, String name, String mediaType, byte[] content) {
 

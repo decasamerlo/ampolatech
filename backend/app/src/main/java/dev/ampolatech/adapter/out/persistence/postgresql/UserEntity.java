@@ -1,6 +1,7 @@
 package dev.ampolatech.adapter.out.persistence.postgresql;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
@@ -26,4 +27,8 @@ class UserEntity {
   @Column(name = "name", nullable = false)
   @Getter(AccessLevel.PACKAGE)
   private String name;
+
+  @Embedded
+  @Getter(AccessLevel.PACKAGE)
+  private AuditTrailColumns auditTrail;
 }

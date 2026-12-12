@@ -191,7 +191,7 @@ components:
           type: string
     Order:
       type: object
-      required: [id, patientName, doctorName, registeredAt, registeredBy]
+      required: [id, patientName, doctorName, createdAt, createdBy]
       properties:
         id:
           type: string
@@ -200,11 +200,11 @@ components:
           type: string
         doctorName:
           type: string
-        registeredAt:
+        createdAt:
           description: When the order was registered.
           type: string
           format: date-time
-        registeredBy:
+        createdBy:
           description: >-
             The user who registered the order, with their name as it is when
             the order is read.

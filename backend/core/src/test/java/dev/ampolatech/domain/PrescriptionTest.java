@@ -10,6 +10,7 @@ import dev.ampolatech.domain.InvalidInputException.Code;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,8 +22,17 @@ class PrescriptionTest {
   private static final int TEN_MEBIBYTES = 10_485_760;
   private static final PrescriptionId ID = PrescriptionId.of(UUID.randomUUID());
   private static final PharmacyId PHARMACY_ID = PharmacyId.of(UUID.randomUUID());
-  private static final Instant REGISTERED_AT = Instant.parse("2026-12-07T13:45:00Z");
-  private static final UserId REGISTERED_BY = UserId.of(UUID.randomUUID());
+  private static final Instant CREATED_AT = Instant.parse("2026-12-07T13:45:00Z");
+  private static final UserId CREATED_BY = UserId.of(UUID.randomUUID());
+  private static final AuditTrail AUDIT_TRAIL = AuditTrail.created(CREATED_AT, CREATED_BY);
+  private static final AuditTrail NO_CREATOR =
+      new AuditTrail(
+          CREATED_AT,
+          Optional.empty(),
+          CREATED_AT,
+          Optional.empty(),
+          Optional.empty(),
+          Optional.empty());
   private static final PrescriptionFile PHOTO = file("receita.jpg", "image/jpeg", 3);
   private static final PrescriptionFile SCAN = file("receita.pdf", "application/pdf", 5);
 
@@ -30,11 +40,10 @@ class PrescriptionTest {
   @DisplayName("should register a prescription with its files in the order given")
   void should_register_a_prescription_with_its_files_in_the_order_given() {
     Prescription prescription =
-        Prescription.create(ID, PHARMACY_ID, List.of(SCAN, PHOTO), REGISTERED_AT, REGISTERED_BY);
+        Prescription.create(ID, PHARMACY_ID, List.of(SCAN, PHOTO), AUDIT_TRAIL);
 
     assertThat(prescription)
-        .isEqualTo(
-            new Prescription(ID, PHARMACY_ID, List.of(SCAN, PHOTO), REGISTERED_AT, REGISTERED_BY));
+        .isEqualTo(new Prescription(ID, PHARMACY_ID, List.of(SCAN, PHOTO), AUDIT_TRAIL));
     assertThat(prescription.files()).containsExactly(SCAN, PHOTO);
   }
 
@@ -102,8 +111,7 @@ class PrescriptionTest {
   void should_hold_a_stored_file_that_registering_would_refuse() {
     PrescriptionFile stored = file("receita.gif", "image/gif", TEN_MEBIBYTES + 1);
 
-    var prescription =
-        new Prescription(ID, PHARMACY_ID, List.of(stored), REGISTERED_AT, REGISTERED_BY);
+    var prescription = new Prescription(ID, PHARMACY_ID, List.of(stored), AUDIT_TRAIL);
 
     assertThat(prescription.files()).containsExactly(stored);
   }
@@ -112,15 +120,14 @@ class PrescriptionTest {
   @DisplayName("should reject a prescription with no file")
   void should_reject_a_prescription_with_no_file() {
     assertThatIllegalArgumentException()
-        .isThrownBy(
-            () -> new Prescription(ID, PHARMACY_ID, List.of(), REGISTERED_AT, REGISTERED_BY));
+        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, List.of(), AUDIT_TRAIL));
   }
 
   @Test
   @DisplayName("should keep its files when the list it was given changes")
   void should_keep_its_files_when_the_list_it_was_given_changes() {
     var files = new ArrayList<>(List.of(PHOTO));
-    var prescription = new Prescription(ID, PHARMACY_ID, files, REGISTERED_AT, REGISTERED_BY);
+    var prescription = new Prescription(ID, PHARMACY_ID, files, AUDIT_TRAIL);
 
     files.add(SCAN);
 
@@ -130,8 +137,7 @@ class PrescriptionTest {
   @Test
   @DisplayName("should refuse a change to its files")
   void should_refuse_a_change_to_its_files() {
-    var prescription =
-        new Prescription(ID, PHARMACY_ID, List.of(PHOTO), REGISTERED_AT, REGISTERED_BY);
+    var prescription = new Prescription(ID, PHARMACY_ID, List.of(PHOTO), AUDIT_TRAIL);
 
     assertThatExceptionOfType(UnsupportedOperationException.class)
         .isThrownBy(() -> prescription.files().add(SCAN));
@@ -141,22 +147,21 @@ class PrescriptionTest {
   @DisplayName("should reject a null id")
   void should_reject_a_null_id() {
     assertThatNullPointerException()
-        .isThrownBy(() ->
-            new Prescription(null, PHARMACY_ID, List.of(PHOTO), REGISTERED_AT, REGISTERED_BY));
+        .isThrownBy(() -> new Prescription(null, PHARMACY_ID, List.of(PHOTO), AUDIT_TRAIL));
   }
 
   @Test
   @DisplayName("should reject a null pharmacy id")
   void should_reject_a_null_pharmacy_id() {
     assertThatNullPointerException()
-        .isThrownBy(() -> new Prescription(ID, null, List.of(PHOTO), REGISTERED_AT, REGISTERED_BY));
+        .isThrownBy(() -> new Prescription(ID, null, List.of(PHOTO), AUDIT_TRAIL));
   }
 
   @Test
   @DisplayName("should reject null files")
   void should_reject_null_files() {
     assertThatNullPointerException()
-        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, null, REGISTERED_AT, REGISTERED_BY));
+        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, null, AUDIT_TRAIL));
   }
 
   @Test
@@ -166,21 +171,21 @@ class PrescriptionTest {
     files.add(null);
 
     assertThatNullPointerException()
-        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, files, REGISTERED_AT, REGISTERED_BY));
+        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, files, AUDIT_TRAIL));
   }
 
   @Test
-  @DisplayName("should reject a null instant of registration")
-  void should_reject_a_null_instant_of_registration() {
+  @DisplayName("should reject a null audit trail")
+  void should_reject_a_null_audit_trail() {
     assertThatNullPointerException()
-        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, List.of(PHOTO), null, REGISTERED_BY));
+        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, List.of(PHOTO), null));
   }
 
   @Test
-  @DisplayName("should reject a null registering user")
-  void should_reject_a_null_registering_user() {
-    assertThatNullPointerException()
-        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, List.of(PHOTO), REGISTERED_AT, null));
+  @DisplayName("should reject an audit trail that names no user who created the prescription")
+  void should_reject_an_audit_trail_that_names_no_user_who_created_the_prescription() {
+    assertThatIllegalArgumentException()
+        .isThrownBy(() -> new Prescription(ID, PHARMACY_ID, List.of(PHOTO), NO_CREATOR));
   }
 
   private static PrescriptionFile file(String name, String mediaType, int size) {
@@ -188,7 +193,7 @@ class PrescriptionTest {
   }
 
   private static Prescription register(List<PrescriptionFile> files) {
-    return Prescription.create(ID, PHARMACY_ID, files, REGISTERED_AT, REGISTERED_BY);
+    return Prescription.create(ID, PHARMACY_ID, files, AUDIT_TRAIL);
   }
 
   private static InvalidInputException refusalOf(List<PrescriptionFile> files) {

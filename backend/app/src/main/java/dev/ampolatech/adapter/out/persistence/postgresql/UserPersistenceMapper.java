@@ -7,14 +7,23 @@ import dev.ampolatech.domain.UserId;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 class UserPersistenceMapper {
+
+  private final AuditTrailPersistenceMapper auditTrails;
 
   User toDomain(UserEntity user, List<UserRoleEntity> roles) {
     return new User(
-        UserId.of(user.getId()), PharmacyId.of(user.getPharmacyId()), user.getName(), roles(roles));
+        UserId.of(user.getId()),
+        PharmacyId.of(user.getPharmacyId()),
+        user.getName(),
+        roles(roles),
+        auditTrails.toDomain(user.getAuditTrail()));
   }
 
   private static Set<Role> roles(List<UserRoleEntity> roles) {

@@ -53,22 +53,22 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Otávio Nunes",
                 "doctorName": "Dra. Helena Prado",
-                "registeredAt": "2026-11-28T22:13:00Z",
-                "registeredBy": {"name": "Beatriz Lima"}
+                "createdAt": "2026-11-28T22:13:00Z",
+                "createdBy": {"name": "Beatriz Lima"}
               },
               {
                 "id": "%s",
                 "patientName": "Marina Duarte",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-27T14:30:00Z",
-                "registeredBy": {"name": "Diego Alves"}
+                "createdAt": "2026-11-27T14:30:00Z",
+                "createdBy": {"name": "Diego Alves"}
               },
               {
                 "id": "%s",
                 "patientName": "Lívia Campos",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-26T09:05:00Z",
-                "registeredBy": {"name": "Diego Alves"}
+                "createdAt": "2026-11-26T09:05:00Z",
+                "createdBy": {"name": "Diego Alves"}
               }
             ]
             """
@@ -131,16 +131,16 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Otávio Nunes",
                 "doctorName": "Dra. Helena Prado",
-                "registeredAt": "2026-11-28T14:30:00Z",
-                "registeredBy": {"name": "Diego Alves"},
+                "createdAt": "2026-11-28T14:30:00Z",
+                "createdBy": {"name": "Diego Alves"},
                 "prescription": {"id": "%s", "files": [{"name": "receita.png"}]}
               },
               {
                 "id": "%s",
                 "patientName": "Marina Duarte",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-27T14:30:00Z",
-                "registeredBy": {"name": "Diego Alves"},
+                "createdAt": "2026-11-27T14:30:00Z",
+                "createdBy": {"name": "Diego Alves"},
                 "prescription": {
                   "id": "%s",
                   "files": [{"name": "verso.jpg"}, {"name": "frente.pdf"}]
@@ -150,8 +150,8 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Lívia Campos",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-26T09:05:00Z",
-                "registeredBy": {"name": "Diego Alves"}
+                "createdAt": "2026-11-26T09:05:00Z",
+                "createdBy": {"name": "Diego Alves"}
               }
             ]
             """
@@ -192,15 +192,15 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Otávio Nunes",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-27T14:30:00Z",
-                "registeredBy": {"name": "Beatriz Lima"}
+                "createdAt": "2026-11-27T14:30:00Z",
+                "createdBy": {"name": "Beatriz Lima"}
               },
               {
                 "id": "%s",
                 "patientName": "Marina Duarte",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-27T14:30:00Z",
-                "registeredBy": {"name": "Beatriz Lima"}
+                "createdAt": "2026-11-27T14:30:00Z",
+                "createdBy": {"name": "Beatriz Lima"}
               }
             ]
             """
@@ -238,8 +238,8 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Marina Duarte",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-27T14:30:00Z",
-                "registeredBy": {"name": "Beatriz Lima"}
+                "createdAt": "2026-11-27T14:30:00Z",
+                "createdBy": {"name": "Beatriz Lima"}
               }
             ]
             """
@@ -256,8 +256,8 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Renato Faria",
                 "doctorName": "Dra. Helena Prado",
-                "registeredAt": "2026-11-28T10:00:00Z",
-                "registeredBy": {"name": "Carlos Souza"}
+                "createdAt": "2026-11-28T10:00:00Z",
+                "createdBy": {"name": "Carlos Souza"}
               }
             ]
             """
@@ -305,8 +305,8 @@ class ListOrdersTest extends HttpSeamTest {
                 "id": "%s",
                 "patientName": "Marina Duarte",
                 "doctorName": "Dr. Paulo Reis",
-                "registeredAt": "2026-11-27T14:30:00Z",
-                "registeredBy": {"name": "Ana Costa"}
+                "createdAt": "2026-11-27T14:30:00Z",
+                "createdBy": {"name": "Ana Costa"}
               }
             ]
             """

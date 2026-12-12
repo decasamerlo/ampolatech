@@ -8,13 +8,13 @@ CREATE TABLE app_order (
   pharmacy_id uuid NOT NULL,
   patient_name text NOT NULL,
   doctor_name text NOT NULL,
-  registered_at timestamptz NOT NULL,
-  registered_by uuid NOT NULL,
+  created_at timestamptz NOT NULL,
+  created_by uuid NOT NULL,
   CONSTRAINT app_order_pkey PRIMARY KEY (id),
   -- References app_user_pharmacy_id_id_key, so that an order can point only
   -- at a user of its own pharmacy (ADR 0003, ADR 0009).
-  CONSTRAINT fk_app_order_pharmacy_id_registered_by
-    FOREIGN KEY (pharmacy_id, registered_by) REFERENCES app_user (pharmacy_id, id),
+  CONSTRAINT fk_app_order_pharmacy_id_created_by
+    FOREIGN KEY (pharmacy_id, created_by) REFERENCES app_user (pharmacy_id, id),
   -- Order refuses a blank patient's or doctor's name. The class lists what
   -- Java's String.isBlank counts as whitespace, rather than [:space:], whose
   -- members vary by locale.
