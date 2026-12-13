@@ -11,6 +11,7 @@ import dev.ampolatech.port.out.PharmacyRepositoryPort;
 import dev.ampolatech.port.out.PrescriptionRepositoryPort;
 import dev.ampolatech.port.out.UserRepositoryPort;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,10 +20,13 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 class ApplicationServiceConfiguration {
 
-  /** The one clock every application service reads the time from. */
+  /**
+   * The one clock every application service reads the time from, cut to the microsecond the store
+   * keeps (docs/conventions/hexagonal.md).
+   */
   @Bean
   Clock clock() {
-    return Clock.systemUTC();
+    return Clock.tick(Clock.systemUTC(), Duration.ofNanos(1_000));
   }
 
   @Bean
