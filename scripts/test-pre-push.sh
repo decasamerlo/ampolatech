@@ -76,6 +76,16 @@ branch bad-message
 echo probe >probe.txt
 git add -A
 git commit -q -m "Probe"
+# The same message, which the check refuses on its scope and its missing
+# Refs:, by Renovate's app and by anyone else.
+branch renovate-message
+echo probe >probe.txt
+git add -A
+git commit -q --author="renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>" -m "build(deps): update dependency vite to v8.3.6"
+branch renovate-message-other-author
+echo probe >probe.txt
+git add -A
+git commit -q -m "build(deps): update dependency vite to v8.3.6"
 branch scope-non-ascii
 echo probe >scripts/ação.txt
 git add -A
@@ -132,8 +142,9 @@ branch spec-role-unlabelled
 sed 's/enum: \[PHARMACIST, SALES_AGENT\]/enum: [PHARMACIST, SALES_AGENT, PROBE]/' api/openapi.yaml >api/probe.yaml
 mv api/probe.yaml api/openapi.yaml
 commit_probe
+# Whatever version react has, the fixture's is one no release has.
 branch web-lockfile-stale
-sed 's/"react": "19.3.1"/"react": "19.3.0"/' web/package.json >web/probe.json
+sed 's/"react": "[^"]*"/"react": "0.0.0-probe"/' web/package.json >web/probe.json
 mv web/probe.json web/package.json
 commit_probe
 branch web-ungenerated
@@ -260,6 +271,8 @@ expect() { # name exit pattern push-line, the pattern matched against all the ho
 
 expect "a push to main is refused" 1 '*main takes changes only through pull requests*' "$(push main)"
 expect "a commit message check-commits.sh refuses is refused" 1 '*commit messages above break*' "$(push bad-message)"
+expect "a commit by Renovate's app passes, whatever its message" 0 '' "$(push renovate-message)"
+expect "the same message by another author is refused" 1 '*commit messages above break*' "$(push renovate-message-other-author)"
 expect "a scope holding a file named outside ASCII passes" 0 '*' "$(push scope-non-ascii)"
 # The refusal's own example names web/.gitignore, so the pattern matches
 # the lines that list the files, each after its commit.

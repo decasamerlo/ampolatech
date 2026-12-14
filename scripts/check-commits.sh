@@ -11,13 +11,17 @@
 # when there is one, 2 when it is given nothing to check or can't read
 # the draft. A body longer than 15 lines of text gets a warning that
 # doesn't fail the check. A draft gets every check but the scope's,
-# which needs the commit's files.
+# which needs the commit's files. A commit Renovate's app wrote is
+# skipped without a word.
 set -euo pipefail
 # The wrap is counted in characters, which a Git client running without
 # a UTF-8 locale would count in bytes.
 export LC_ALL=C.UTF-8
 
 SUBJECT_RE='^(feat|fix|docs|chore|build)(\(([a-z0-9.-]+)\))?: (.+)$'
+# The author on the commits of Renovate's GitHub app, 29139614 being the
+# app's user id.
+RENOVATE='renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>'
 CLOSING_RE='\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+(([[:alnum:]_.-]+/[[:alnum:]_.-]+)?#[0-9]+|https://github\.com/[^[:space:]]+/issues/[0-9]+)'
 status=0
 
@@ -144,6 +148,11 @@ if [ "$1" = --message ]; then
 fi
 
 for commit in "$@"; do
+  # Renovate's commits keep the form Renovate gives them, as "Renovate's
+  # pull requests" in docs/conventions/git.md says.
+  if [ "$(git show -s --format='%an <%ae>' "$commit")" = "$RENOVATE" ]; then
+    continue
+  fi
   id=$(git rev-parse --short "$commit")
   subject=$(git show -s --format=%s "$commit")
   # GitHub appends " (#N)" to the subject when it squash-merges a PR.
