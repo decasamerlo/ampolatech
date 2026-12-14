@@ -43,13 +43,27 @@ Co-Authored-By: <the agent, when one wrote the change>
 - **The body is prose**, read in `git log` in an 80-column terminal: no headings, lists, tables or file lists.
 - **The trailers** close the message: `Refs: #N` for the branch's issue, and `Co-Authored-By:` when an agent wrote the change. A commit never carries a closing keyword: closing is the PR body's job.
 - **Every reference must last**: an ADR, a convention, an issue, code in the repository, or the constraint itself written out.
-- **`scripts/check-commits.sh <commit>...` checks the rules above that concern form**: the subject's shape and length, a scope against the changed files, a body for `feat` and `fix`, the prose's wrap (a line that is only a URL may run longer), no list or table in the body, no line starting with `#`, which git drops as a comment when the message is edited, the `Refs:` trailer and no closing keyword. A body over 15 lines of text gets a warning, not a failure. Run it on a draft before committing it, `scripts/check-commits.sh --message <file>`, which checks all but the scope, and on each new commit, `scripts/check-commits.sh HEAD`, before building on it. `.githooks/pre-push` runs it on each commit a push sends, and review checks the rest, a missing scope among them.
+- **`scripts/check-commits.sh <commit>...` checks the rules above that concern form**: the subject's shape and length, a scope against the changed files, a body for `feat` and `fix`, the prose's wrap (a line that is only a URL may run longer), no list or table in the body, no line starting with `#`, which git drops as a comment when the message is edited, the `Refs:` trailer and no closing keyword. A body over 15 lines of text gets a warning, not a failure. Run it on a draft before committing it, `scripts/check-commits.sh --message <file>`, which checks all but the scope, and on each new commit, `scripts/check-commits.sh HEAD`, before building on it. `.githooks/pre-push` runs it on each commit a push sends, and review checks the rest, a missing scope among them. It skips Renovate's commits (*Renovate's pull requests*).
 
 ## PR title and body
 
 - **The title is the commit subject.**
 - **The body follows [the PR template](../../.github/pull_request_template.md)**, in English, written for the reviewer. It says what the diff and the commit body don't, and its Evidence is what was run and seen, never checkboxes. AI attribution goes only in the commit's trailer; `.claude/settings.json` turns off the line Claude Code would add to a PR body.
 - **The issue line** is `Closes #N.` on the PR that finishes the issue, and `Refs #N.` on one that contributes to it without finishing it. When a stack merges, each layer's `Closes #N.` closes its issue, the upper layers' included, although only the bottom layer is based on `main`.
+
+## Renovate's pull requests
+
+**Renovate's commits, branches and pull requests keep the form Renovate gives them**, outside the rules above. Renovate writes them, and a commit anyone else pushes to a Renovate branch stops Renovate from updating that branch, so none can be brought into those rules:
+
+- **Its commits:** an update's subject has a `(deps)` scope, as in `build(deps): update dependency vite to v8.3.6`, and one naming a Maven coordinate runs past 72 characters. No commit carries a `Refs:` trailer, and its config-migration commit, from `:configMigration` in `config:best-practices`, has the scope `config`. So `scripts/check-commits.sh` skips every commit whose author is Renovate's app, whatever its message.
+- **Its branches** are named `renovate/…`, not after an issue.
+- **Its pull requests** carry no template body and no issue line.
+
+**An update that needs a change by hand lands from another branch**: the author's or an agent's own, under an issue, with the update and the change in one commit. Renovate's branch can't take the change: the hosted app's free plan runs no `postUpgradeTasks` ([dependency-updates.md](../research/dependency-updates.md), *Operational cost and trust*), a pushed commit stops Renovate's updates, and an amend keeps `renovate[bot]` as the author, whose commits the check skips. Renovate's pull request stays open as the notice until `main` holds the version; close it then if Renovate hasn't. The cases:
+
+- **A google-java-format bump that changes the layout**, with the files `./gradlew spotlessApply` rewrites.
+- **A markdownlint-cli2 bump that brings findings**, by the procedure in *The version is pinned* in [markdown.md](markdown.md).
+- **A Gradle wrapper update that leaves part of the wrapper behind.** Beside `distributionUrl`, an update changes `distributionSha256Sum` in `backend/gradle/wrapper/gradle-wrapper.properties` and the wrapper's files, `backend/gradle/wrapper/gradle-wrapper.jar`, `backend/gradlew` and `backend/gradlew.bat`, and Renovate's hosted app can skip the wrapper's run without an error. With a new `distributionUrl` and the old checksum, `./gradlew` stops at "Verification of Gradle distribution failed!".
 
 ## Building a stack
 
