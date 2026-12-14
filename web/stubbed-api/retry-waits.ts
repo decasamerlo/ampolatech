@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 
-// TanStack Query waits between the tries of a failed read on the page's
-// clock, which Playwright takes over here and moves forward
+// TanStack Query waits between the tries of a read the API wasn't reached
+// for on the page's clock, which Playwright takes over here and moves forward
 // (docs/conventions/testing.md says why).
 
 // Longer than any of the waits, 1, 2 and 4 seconds for the app's 3 retries,
@@ -14,7 +14,7 @@ const maxJumps = 20;
 /**
  * Opens `path` with the page's clock under the test's control, and moves the
  * clock forward until `outcome` is visible, so every wait between the
- * retries of a failed read is skipped.
+ * retries of a read the API wasn't reached for is skipped.
  */
 export async function openSkippingRetryWaits(
 	page: Page,

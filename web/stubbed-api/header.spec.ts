@@ -1,5 +1,4 @@
 import { answer, answerProblem, expect, holdPending, test } from "./api";
-import { openSkippingRetryWaits } from "./retry-waits";
 import {
 	noOrders,
 	noRole,
@@ -65,7 +64,7 @@ test("the header says the user couldn't be read when the read fails", async ({
 	await answer(page, "GET /api/orders", noOrders);
 	const alert = page.getByRole("banner").getByRole("alert");
 
-	await openSkippingRetryWaits(page, "/orders", alert);
+	await page.goto("/orders");
 
 	await expect(alert).toHaveText(
 		"Não foi possível carregar seus dados. Recarregue a página.",
