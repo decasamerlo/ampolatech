@@ -1,0 +1,108 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Every dependency on its newest release, Java on the latest LTS (docs/adr/0002-stack.md).",
+    "Commits read build(deps): …, as docs/conventions/git.md's types allow. Without :semanticCommitTypeAll(build), config:recommended's rules write fix for production dependencies and chore for the rest.",
+    "A release waits 7 days before its update, the age #2 sets for a dependency update.",
+    "At most 5 pull requests open, 2 an hour: each is read as a diff and run in CI before the author merges it, and the Dependency Dashboard lists the rest.",
+    "The author's timezone, in which the weekly lock file maintenance that config:best-practices brings (:maintainLockFilesWeekly, early Monday mornings) runs.",
+    "ignorePaths is config:best-practices' list without **/test/**, so the Testcontainers image under backend/app/src/test is read."
+  ],
+  "extends": ["config:best-practices", ":semanticCommitTypeAll(build)"],
+  "semanticCommits": "enabled",
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "timezone": "America/Sao_Paulo",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Java toolchain, JavaLanguageVersion.of(25), which no built-in manager updates. It sits in a convention plugin under backend/build-logic, so the pattern takes every Gradle Kotlin script, not only build.gradle.kts.",
+      "managerFilePatterns": ["/\\.gradle\\.kts$/"],
+      "matchStrings": ["JavaLanguageVersion\\.of\\((?<currentValue>\\d+)\\)"],
+      "depNameTemplate": "java",
+      "packageNameTemplate": "java-jdk",
+      "datasourceTemplate": "java-version"
+    },
+    {
+      "customType": "regex",
+      "description": "The PostgreSQL image the backend's tests start through Testcontainers, the tag compose.yaml runs. No built-in manager reads Java sources.",
+      "managerFilePatterns": ["/(^|/)src/test/java/.+\\.java$/"],
+      "matchStrings": ["new PostgreSQLContainer\\(\"(?<depName>postgres):(?<currentValue>[^\"@]+)\"\\)"],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "pnpm's image, whose tags are pnpm's versions, read as the npm package pnpm: GHCR gives the image no release timestamps, so under the age wait its updates would stay pending. The Dockerfile manager's own entry for the image is turned off below.",
+      "managerFilePatterns": ["/(^|/)Dockerfile$/"],
+      "matchStrings": ["ghcr\\.io/pnpm/pnpm:(?<currentValue>[^\\s@]+)"],
+      "depNameTemplate": "pnpm",
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "config:best-practices sets 3 days for npm; raise it to the repo-wide 7.",
+      "matchDatasources": ["npm"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "The java-version datasource has no release timestamps, so under the age wait its updates would stay pending for good.",
+      "matchDatasources": ["java-version"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Keep the toolchain a bare major: JavaLanguageVersion.of(25).",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["java"],
+      "versioning": "semver-partial"
+    },
+    {
+      "description": "Move Java in one pull request: the toolchain, mise and the base images.",
+      "matchDatasources": ["java-version"],
+      "groupName": "java"
+    },
+    {
+      "description": "eclipse-temurin's images join the java group.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["eclipse-temurin"],
+      "groupName": "java"
+    },
+    {
+      "description": "A PostgreSQL major needs pg_upgrade or a dump and restore, so it waits for approval on the Dependency Dashboard.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["postgres"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "The custom manager above updates pnpm's image. This manager's entry for it is off: looked up on npm through it, an update writes npm's sha512 integrity as the image's digest, a reference Docker refuses.",
+      "matchManagers": ["dockerfile"],
+      "matchPackageNames": ["ghcr.io/pnpm/pnpm"],
+      "enabled": false
+    },
+    {
+      "description": "Move pnpm in one pull request: mise's and the web image's.",
+      "matchDepNames": ["pnpm"],
+      "groupName": "pnpm"
+    },
+    {
+      "description": "web/package.json names exact versions (#95). A range that `pnpm add name@7` writes is pinned back to an exact version.",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies", "devDependencies"],
+      "rangeStrategy": "pin"
+    }
+  ]
+}
