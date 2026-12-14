@@ -27,7 +27,7 @@ How `api/openapi.yaml` is written, and how the backend's web adapter meets it. T
 
 ## Errors
 
-How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes.md) defines, and how the web adapter writes them. An error answers `application/problem+json` with RFC 9457's problem details, each schema written flat, as ADR 0006 says.
+How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes.md) defines, how the web adapter writes them, and which failures the web app retries. An error answers `application/problem+json` with RFC 9457's problem details, each schema written flat, as ADR 0006 says.
 
 - **Three problem schemas, each on a shared response.**
 
@@ -46,6 +46,10 @@ How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes
 - **The container's upload limit sits above the domain's size rule**, so a file over the domain's limit reaches the domain and answers an entry. `spring.servlet.multipart.max-file-size` and `max-request-size` go in `backend/app/src/main/resources/application.yml`: under Spring Boot's defaults, 1 MB a file and 10 MB a request, a larger file never reaches the controller.
 - **`ProblemDetailsAdvice`, in `adapter.in.web.rest`, writes every problem body**: a refused input as `InvalidInputProblem`, whether the spec's schema, Spring's missing-part or missing-parameter exception or `core` refused it; `core`'s not-found as `NotFoundProblem`; and every other exception as `Problem`. Each of `core`'s categories has a handler of its own ([hexagonal.md](hexagonal.md)). A problem the application raises carries no `detail`, no body carries an exception's message, and none sets `instance` until #43 decides which member carries a request's id.
 - **An HTTP-seam test that gets a problem back holds its body to the spec**, since the generated interfaces type only the success response. A 400 that `BadRequest` leaves out is the exception: the tests' spec validator fails its answer, so its test sends the request with a plain HTTP client and checks the whole body itself, as `RegisterPrescriptionTest` does for a malformed multipart body. A request the tests' spec validator refuses, whose answer the spec declares, such as a JSON body that lacks a required property, is sent without that check and its answer alone held to the spec, through `HttpSeamTest`'s `postPastTheRequestCheck`, as `RegisterOrderTest` sends a missing name.
+- **The web app retries a read only when the API wasn't reached.** A read that failed with `ApiUnreachableError`, in `web/src/shared/api/call-api.ts`, is tried up to 3 more times before its alert shows; a read the API answered with a problem, `ApiResponseError`, shows its alert after one request. The rule reads the error's class alone, never its status or its headers, so a 503 problem or one with a `Retry-After` is requested once, as a 500 is: the web app can't tell a 500 a retry clears, such as a stopped database's, from a defect's 500, which a retry gets again with the same body. `web/src/app/main.tsx` holds the rule.
+  - **A write is never retried**, even when the API wasn't reached, since a write that got no response may have landed. `main.tsx` writes out `mutations: { retry: 0 }`, TanStack Query's default.
+  - **An offline browser pauses a read**, under the network mode `main.tsx` writes out, TanStack Query's default `"online"`: the page shows "Carregando…" and no alert until the browser is back online, and the read then runs its remaining tries.
+  - **The trigger that reopens the rule** is the first problem the API answers that says it is temporary: a 503, a 429, a `Retry-After` or a problem `type`. #180's closing comment records the options weighed and what the probes found.
 
 ## Sources
 
