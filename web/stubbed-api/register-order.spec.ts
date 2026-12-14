@@ -21,7 +21,10 @@ import {
 // The Orders page's form, which registers the prescription the picked
 // files make, then the order.
 
-const failureAlert = "Não foi possível registrar o pedido. Tente novamente.";
+const problemAlert =
+	"Não foi possível registrar o pedido: o servidor encontrou um erro. Tente novamente.";
+const notReachedAlert =
+	"Não foi possível confirmar o registro do pedido: o servidor não respondeu. Confira a lista de pedidos antes de enviar de novo.";
 
 const scan = {
 	name: "receita.pdf",
@@ -285,16 +288,18 @@ test("the form shows an unknown prescription as the alert, and registers the fil
 	expect(prescriptions()).toBe(2);
 });
 
-for (const { request, fail } of [
+for (const { request, fail, alert } of [
 	{
 		request: "the prescription's request answers 413",
 		fail: (page: Page) =>
 			answerProblem(page, "POST /api/prescriptions", contentTooLarge),
+		alert: problemAlert,
 	},
 	{
 		request: "the prescription's request answers 500",
 		fail: (page: Page) =>
 			answerProblem(page, "POST /api/prescriptions", serverError),
+		alert: problemAlert,
 	},
 	{
 		// Spring's own 400, which the spec's BadRequest leaves out, so a test
@@ -308,6 +313,7 @@ for (const { request, fail } of [
 					body: JSON.stringify({ title: "Bad Request", status: 400 }),
 				}),
 			),
+		alert: problemAlert,
 	},
 	{
 		request: "the prescription's request gets no answer",
@@ -315,6 +321,7 @@ for (const { request, fail } of [
 			page.route("/api/prescriptions", (route) =>
 				route.abort("connectionrefused"),
 			),
+		alert: notReachedAlert,
 	},
 	{
 		request: "the order's request answers 500",
@@ -322,6 +329,19 @@ for (const { request, fail } of [
 			await answer(page, "POST /api/prescriptions", registeredPrescription);
 			await answerProblem(page, "POST /api/orders", serverError);
 		},
+		alert: problemAlert,
+	},
+	{
+		request: "the order's request answers an entry the form has no place for",
+		fail: async (page: Page) => {
+			await answer(page, "POST /api/prescriptions", registeredPrescription);
+			await answerProblem(
+				page,
+				"POST /api/orders",
+				refused({ field: "patientName", code: "UNKNOWN" }),
+			);
+		},
+		alert: problemAlert,
 	},
 	{
 		request: "the order's request gets no answer",
@@ -333,9 +353,10 @@ for (const { request, fail } of [
 					: route.fallback(),
 			);
 		},
+		alert: notReachedAlert,
 	},
 ]) {
-	test(`the form shows the one alert when ${request}`, async ({ page }) => {
+	test(`the form shows its alert when ${request}`, async ({ page }) => {
 		await fail(page);
 		await page.goto("/orders");
 		await fillNames(page);
@@ -343,7 +364,7 @@ for (const { request, fail } of [
 
 		await form(page).register.click();
 
-		await expect(form(page).alert).toHaveText(failureAlert);
+		await expect(form(page).alert).toHaveText(alert);
 	});
 }
 
@@ -364,7 +385,7 @@ test("the form resends the order alone after the order's request fails", async (
 	await form(page).files.setInputFiles([scan]);
 
 	await form(page).register.click();
-	await expect(form(page).alert).toHaveText(failureAlert);
+	await expect(form(page).alert).toHaveText(problemAlert);
 	await form(page).register.click();
 
 	await expect(form(page).patientName).toHaveValue("");
@@ -393,7 +414,7 @@ test("the form registers the new files after the picked files change", async ({
 	await form(page).files.setInputFiles([scan]);
 
 	await form(page).register.click();
-	await expect(form(page).alert).toHaveText(failureAlert);
+	await expect(form(page).alert).toHaveText(problemAlert);
 	await form(page).files.setInputFiles([photo]);
 	await form(page).register.click();
 
@@ -423,4 +444,49 @@ test("the form clears after a registration, and the list shows the new order", a
 	await expect(
 		page.getByRole("main").getByRole("listitem").getByText("Marina Duarte"),
 	).toBeVisible();
+});
+
+test("the form reads the order list again after the order's request gets no answer", async ({
+	page,
+}) => {
+	await answer(page, "POST /api/prescriptions", registeredPrescription);
+	await page.route("/api/orders", (route) =>
+		route.request().method() === "POST"
+			? route.abort("connectionrefused")
+			: route.fallback(),
+	);
+	await page.goto("/orders");
+	await fillNames(page);
+	await form(page).files.setInputFiles([scan]);
+	await answer(page, "GET /api/orders", [registeredOrder]);
+
+	await form(page).register.click();
+
+	await expect(form(page).alert).toHaveText(notReachedAlert);
+	await expect(
+		page.getByRole("main").getByRole("listitem").getByText("Marina Duarte"),
+	).toBeVisible();
+});
+
+test("the form can send again while the order list's re-read retries", async ({
+	page,
+}) => {
+	await answer(page, "POST /api/prescriptions", registeredPrescription);
+	await page.route("/api/orders", (route) =>
+		route.request().method() === "POST"
+			? route.abort("connectionrefused")
+			: route.fallback(),
+	);
+	await page.goto("/orders");
+	await fillNames(page);
+	await page.route("/api/orders", (route) =>
+		route.request().method() === "GET"
+			? route.abort("connectionrefused")
+			: route.fallback(),
+	);
+
+	await form(page).register.click();
+
+	await expect(form(page).alert).toHaveText(notReachedAlert);
+	await expect(form(page).register).toBeEnabled();
 });

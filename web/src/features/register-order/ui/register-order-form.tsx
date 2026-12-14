@@ -48,6 +48,9 @@ export function RegisterOrderForm() {
 		setRefusal((shown) => ({ ...shown, files: undefined, fileAt: {} }));
 	};
 
+	const readOrdersAgain = () =>
+		queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
+
 	const send = async (names: Names) => {
 		setRefusal(noRefusal);
 		let sentPrescriptionId = prescriptionId;
@@ -68,12 +71,18 @@ export function RegisterOrderForm() {
 				setPrescriptionId(undefined);
 			}
 			setRefusal(refused);
+			if (refused.mayHaveLanded) {
+				// The list the alert sends the person to check is then the
+				// current one. Left unawaited: awaited, its retries while the
+				// API stays unreached would keep the button disabled.
+				void readOrdersAgain();
+			}
 			return;
 		}
 
 		reset();
 		pickFiles([]);
-		await queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
+		await readOrdersAgain();
 	};
 
 	const patientError = errors.patientName?.message ?? refusal.names.patientName;
