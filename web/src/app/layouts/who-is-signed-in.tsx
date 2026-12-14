@@ -1,5 +1,6 @@
 import type { Role } from "@/shared/api/generated/model";
 import { useGetSignedInUser } from "@/shared/api/generated/users/users";
+import { FailedReadAlert } from "@/shared/ui/failed-read-alert";
 
 // A role the spec adds fails the type-check until it has a label here.
 const roleLabels = {
@@ -21,12 +22,15 @@ export function WhoIsSignedIn() {
 	if (query.isPending) {
 		return <p className="text-sm text-slate-600">Carregando…</p>;
 	}
-	// TODO(#182): say whether the API failed or wasn't reached.
 	if (query.isError) {
 		return (
-			<p role="alert" className="text-sm text-red-700">
-				Não foi possível carregar seus dados. Recarregue a página.
-			</p>
+			<FailedReadAlert
+				error={query.error}
+				notReached="Não foi possível carregar seus dados: o servidor não respondeu. Verifique sua conexão."
+				problem="Não foi possível carregar seus dados: o servidor encontrou um erro."
+				onRetry={() => query.refetch()}
+				className="text-sm"
+			/>
 		);
 	}
 	const { name, roles, pharmacy } = query.data;
