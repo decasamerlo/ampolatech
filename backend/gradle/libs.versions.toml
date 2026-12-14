@@ -30,6 +30,9 @@ lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
 tika-core = { module = "org.apache.tika:tika-core", version.ref = "tika" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
 spotless-plugin-gradle = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+# Nothing in the build uses this entry: Renovate takes versions only from
+# [libraries] and [plugins], and the convention plugin reads the version key.
+google-java-format = { module = "com.google.googlejavaformat:google-java-format", version.ref = "google-java-format" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }

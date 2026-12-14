@@ -49,7 +49,9 @@ The rules are markdownlint's defaults, except:
 
 `mise.toml` pins markdownlint-cli2 and the Node it runs on. `mise.lock` locks Node's downloads by their checksums, and markdownlint-cli2's dependency graph, under `.mise/locks/`. A new version can add a rule or change one, and a file that passed starts failing with nobody having edited it. With the pin, those findings arrive only in the change that moves it.
 
-**To bump either pin**, in a change of its own: edit it in `mise.toml`, run `mise lock` and then the check, fix what the new version finds, and commit the pin, the lock and the fixes together once the check exits 0.
+**Renovate opens the pull request that bumps either pin**, in `mise.toml`, with `mise.lock` updated (#29). A bump whose new version brings findings lands by hand instead, as *Renovate's pull requests* in [git.md](git.md) says, by the procedure below.
+
+**To bump either pin by hand**, in a change of its own: edit it in `mise.toml`, run `mise lock` and then the check, fix what the new version finds, and commit the pin, the lock and the fixes together once the check exits 0.
 
 ## In review
 

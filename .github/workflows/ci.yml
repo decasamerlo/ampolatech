@@ -45,8 +45,8 @@ jobs:
         with:
           path: ~/.cache/mise/downloads-cas
           key: mise-downloads-${{ runner.os }}-${{ hashFiles('mise.lock') }}
-      # Every tool mise.toml pins, on PATH, with JAVA_HOME set to the pinned
-      # JDK, which ./gradlew runs on.
+      # Every tool mise.toml names, at the version mise.lock pins, on PATH,
+      # with JAVA_HOME set to that JDK, which ./gradlew runs on.
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
         with:
           version: 2026.11.5

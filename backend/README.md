@@ -4,7 +4,7 @@ Java 25 and Spring Boot 4, in a hexagonal layout ([ADR 0002](../docs/adr/0002-st
 
 ## Set up a machine
 
-Install Docker and [mise](https://mise.jdx.dev), then run `mise install` at the repository root: it installs the Java that `mise.toml` pins. With mise activated in your shell, `./gradlew` finds that Java; otherwise run it as `mise exec -- ./gradlew`.
+Install Docker and [mise](https://mise.jdx.dev), then run `mise install` at the repository root: it installs the Java 25 that `mise.toml` names, at the build `mise.lock` pins. With mise activated in your shell, `./gradlew` finds that Java; otherwise run it as `mise exec -- ./gradlew`.
 
 ## Run it locally
 

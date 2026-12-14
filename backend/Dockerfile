@@ -3,8 +3,7 @@
 # Built from the repository root, since the build generates the web adapter
 # from api/openapi.yaml. Dockerfile.dockerignore sends only api/ and backend/.
 
-# The newest Temurin build Docker Hub publishes, which can trail the one
-# mise.toml pins.
+# Docker Hub's Temurin build, which can trail the one mise.lock pins.
 FROM eclipse-temurin:25.0.4.1_1-jdk AS build
 WORKDIR /workspace
 COPY api/ api/
