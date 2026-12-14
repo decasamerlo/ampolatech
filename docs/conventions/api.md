@@ -27,7 +27,7 @@ How `api/openapi.yaml` is written, and how the backend's web adapter meets it. T
 
 ## Errors
 
-How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes.md) defines, how the web adapter writes them, and which failures the web app retries. An error answers `application/problem+json` with RFC 9457's problem details, each schema written flat, as ADR 0006 says.
+How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes.md) defines, how the web adapter writes them, which failures the web app retries, and how it words them. An error answers `application/problem+json` with RFC 9457's problem details, each schema written flat, as ADR 0006 says.
 
 - **Three problem schemas, each on a shared response.**
 
@@ -50,6 +50,10 @@ How the spec declares the problems [ADR 0013](../adr/0013-problem-type-and-codes
   - **A write is never retried**, even when the API wasn't reached, since a write that got no response may have landed. `main.tsx` writes out `mutations: { retry: 0 }`, TanStack Query's default.
   - **An offline browser pauses a read**, under the network mode `main.tsx` writes out, TanStack Query's default `"online"`: the page shows "Carregando…" and no alert until the browser is back online, and the read then runs its remaining tries.
   - **The trigger that reopens the rule** is the first problem the API answers that says it is temporary: a 503, a 429, a `Retry-After` or a problem `type`. #180's closing comment records the options weighed and what the probes found.
+- **The web app words a failed read by its error's class**, in `FailedReadAlert`, `web/src/shared/ui/failed-read-alert.tsx`: one text when the API wasn't reached, `ApiUnreachableError`, and one when it answered a problem, `ApiResponseError`.
+  - **The not-reached text says the server didn't answer**, and offers the connection as something to check, never as the cause: the class also holds a failure on the server's side, such as the 502 page nginx answers when no backend is behind it.
+  - **One problem text covers every problem**, its status unread: the spec declares a read's 500 with no `type`, which RFC 9457 reads as `about:blank`, whose meaning is its status. The trigger for a second text is the first read whose spec declares a second problem, worded from its `type` and codes, never from its `title` or `detail`.
+  - **The alert carries a button, "Tentar novamente"**, that asks the read again, and doesn't tell the person to reload the page.
 
 ## Sources
 

@@ -1,17 +1,20 @@
 import { OrderCard } from "@/entities/order";
 import { useListOrders } from "@/shared/api/generated/orders/orders";
+import { FailedReadAlert } from "@/shared/ui/failed-read-alert";
 
 export function OrderList() {
 	const query = useListOrders();
 	if (query.isPending) {
 		return <p className="text-slate-600">Carregando…</p>;
 	}
-	// TODO(#182): say whether the API failed or wasn't reached.
 	if (query.isError) {
 		return (
-			<p role="alert" className="text-red-700">
-				Não foi possível carregar os pedidos. Recarregue a página.
-			</p>
+			<FailedReadAlert
+				error={query.error}
+				notReached="Não foi possível carregar os pedidos: o servidor não respondeu. Verifique sua conexão."
+				problem="Não foi possível carregar os pedidos: o servidor encontrou um erro."
+				onRetry={() => query.refetch()}
+			/>
 		);
 	}
 	const orders = query.data;
