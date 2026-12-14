@@ -1,9 +1,12 @@
-import type { ErrorType } from "@/shared/api/call-api";
+import { ApiUnreachableError, type ErrorType } from "@/shared/api/call-api";
 import type { FieldError, FieldErrorCode } from "@/shared/api/generated/model";
 import { type NameField, nameMessages } from "./names-schema";
 
-export const failureAlert =
-	"Não foi possível registrar o pedido. Tente novamente.";
+const problemAlert =
+	"Não foi possível registrar o pedido: o servidor encontrou um erro. Tente novamente.";
+
+const notReachedAlert =
+	"Não foi possível confirmar o registro do pedido: o servidor não respondeu. Confira a lista de pedidos antes de enviar de novo.";
 
 export const unknownPrescriptionAlert =
 	"A receita enviada não foi encontrada. Registre o pedido de novo.";
@@ -19,6 +22,8 @@ export type Refusal = {
 	alert?: string;
 	/** Whether the held prescription is no longer one to send. */
 	forgetPrescription: boolean;
+	/** Whether the API wasn't reached, so the write may have landed. */
+	mayHaveLanded: boolean;
 };
 
 /** Nothing refused: what the form shows before a request fails. */
@@ -26,25 +31,29 @@ export const noRefusal: Refusal = {
 	names: {},
 	fileAt: {},
 	forgetPrescription: false,
+	mayHaveLanded: false,
 };
 
 const fileField = /^files\[(\d+)\]$/;
 
 /**
  * Reads a failed request's error: each entry of a refused input where its
- * field shows, and anything else as the one alert.
+ * field shows, and anything else as the one alert, worded by whether the
+ * API was reached (docs/conventions/api.md).
  */
 export function refusalOf(error: ErrorType<unknown> | Error): Refusal {
 	const refusal: Refusal = { ...noRefusal, names: {}, fileAt: {} };
+	if (error instanceof ApiUnreachableError) {
+		return { ...refusal, alert: notReachedAlert, mayHaveLanded: true };
+	}
 	const errors = entriesOf(error);
 	if (errors === undefined) {
-		// TODO(#182): say whether the API failed or wasn't reached.
-		return { ...refusal, alert: failureAlert };
+		return { ...refusal, alert: problemAlert };
 	}
 
 	for (const entry of errors) {
 		if (!place(refusal, entry)) {
-			refusal.alert = failureAlert;
+			refusal.alert = problemAlert;
 		}
 	}
 	return refusal;
