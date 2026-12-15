@@ -16,7 +16,7 @@ public class UserApplicationService implements GetSignedInUserQuery {
 
   @Override
   public GetSignedInUserQuery.Result getSignedInUser(Actor actor) {
-    return new GetSignedInUserQuery.Result(userOf(actor), pharmacyOf(actor));
+    return new GetSignedInUserQuery.Result(userOf(actor), pharmacyOf(actor), actor.permissions());
   }
 
   private User userOf(Actor actor) {

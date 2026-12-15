@@ -4,9 +4,11 @@ import dev.ampolatech.adapter.in.web.rest.model.FieldErrorCodeDto;
 import dev.ampolatech.adapter.in.web.rest.model.FieldErrorDto;
 import dev.ampolatech.adapter.in.web.rest.model.InvalidInputProblemDto;
 import dev.ampolatech.adapter.in.web.rest.model.NotFoundProblemDto;
+import dev.ampolatech.adapter.in.web.rest.model.PermissionDeniedProblemDto;
 import dev.ampolatech.adapter.in.web.rest.model.ProblemDto;
 import dev.ampolatech.domain.InvalidInputException;
 import dev.ampolatech.domain.NotFoundException;
+import dev.ampolatech.domain.PermissionDeniedException;
 import java.lang.reflect.RecordComponent;
 import java.net.URI;
 import java.util.Arrays;
@@ -31,9 +33,10 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 /**
  * Writes every problem-details body (RFC 9457): a refused input as the spec's {@code
- * InvalidInputProblem}, a not-found as its {@code NotFoundProblem}, and every other problem as its
- * {@code Problem} (ADR 0013). The generated interfaces type only the success response, so the
- * HTTP-seam tests hold these bodies to the spec (ADR 0006).
+ * InvalidInputProblem}, a not-found as its {@code NotFoundProblem}, a refused permission as its
+ * {@code PermissionDeniedProblem}, and every other problem as its {@code Problem} (ADR 0013). The
+ * generated interfaces type only the success response, so the HTTP-seam tests hold these bodies to
+ * the spec (ADR 0006).
  */
 @RestControllerAdvice
 @Slf4j
@@ -100,6 +103,22 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       case PRESCRIPTION_NOT_FOUND -> NotFoundProblemDto.CodeEnum.PRESCRIPTION_NOT_FOUND;
       case FILE_NOT_FOUND -> NotFoundProblemDto.CodeEnum.FILE_NOT_FOUND;
     };
+  }
+
+  // A problem the application raises carries no detail and no instance (ADR 0013), and this one
+  // names no permission (ADR 0014).
+  @ExceptionHandler(PermissionDeniedException.class)
+  ResponseEntity<Object> handlePermissionDenied() {
+    var problem =
+        new PermissionDeniedProblemDto(
+            PermissionDeniedProblemDto.TypeEnum._PROBLEMS_PERMISSION_DENIED,
+            HttpStatus.FORBIDDEN.getReasonPhrase(),
+            HttpStatus.FORBIDDEN.value(),
+            null,
+            null);
+    return ResponseEntity.status(HttpStatus.FORBIDDEN)
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(problem);
   }
 
   /**

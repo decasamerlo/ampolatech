@@ -340,6 +340,75 @@ class RegisterOrderTest extends HttpSeamTest {
     expectNoOrdersFor(salesAgent, carlos);
   }
 
+  @Test
+  @DisplayName("should refuse a signed-in user who holds no role, and store nothing")
+  void should_refuse_a_signed_in_user_who_holds_no_role_and_store_nothing() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var ana = data.user(primavera, "Ana Costa", Set.of());
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(ana);
+
+    ResponseSpec response =
+        register(Map.of("patientName", "Marina Duarte", "doctorName", "Dr. Paulo Reis"));
+
+    expectPermissionDenied(response);
+    expectNoOrdersFor(salesAgent, carlos);
+  }
+
+  @Test
+  @DisplayName("should refuse a blank name from a user who holds no role as a refused permission")
+  void should_refuse_a_blank_name_from_a_user_who_holds_no_role_as_a_refused_permission() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var ana = data.user(primavera, "Ana Costa", Set.of());
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(ana);
+
+    ResponseSpec response = register(Map.of("patientName", "   ", "doctorName", "Dr. Paulo Reis"));
+
+    expectPermissionDenied(response);
+    expectNoOrdersFor(salesAgent, carlos);
+  }
+
+  // The spec's check of a request runs in the web adapter, before the service asks for the
+  // permission (ADR 0014).
+  @Test
+  @DisplayName("should refuse a missing name from a user who holds no role as a refused input")
+  void should_refuse_a_missing_name_from_a_user_who_holds_no_role_as_a_refused_input()
+      throws Exception {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var ana = data.user(primavera, "Ana Costa", Set.of());
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(ana);
+
+    // The spec's check of requests fails a body that lacks a required property.
+    HttpResponse<String> response =
+        postPastTheRequestCheck(
+            "/api/orders",
+            """
+            {"doctorName": "Dr. Paulo Reis"}
+            """);
+
+    assertThat(response.statusCode()).isEqualTo(400);
+    JSONAssert.assertEquals(
+        """
+        {
+          "type": "/problems/invalid-input",
+          "title": "Bad Request",
+          "status": 400,
+          "errors": [{"field": "patientName", "code": "REQUIRED"}]
+        }
+        """,
+        response.body(),
+        JSONCompareMode.STRICT);
+    expectNoOrdersFor(salesAgent, carlos);
+  }
+
   private ResponseSpec register(Map<String, String> body) {
     return http.post()
         .uri("/api/orders")

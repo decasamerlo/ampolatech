@@ -13,8 +13,9 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 class SignedInUserTest extends HttpSeamTest {
 
   @Test
-  @DisplayName("should answer with the signed-in pharmacist's name, roles and pharmacy")
-  void should_answer_with_the_signed_in_pharmacists_name_roles_and_pharmacy() {
+  @DisplayName(
+      "should answer with the signed-in pharmacist's name, roles, permissions and pharmacy")
+  void should_answer_with_the_signed_in_pharmacists_name_roles_permissions_and_pharmacy() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
     var pharmacist = data.user(primavera, "Beatriz Lima", Set.of(Role.PHARMACIST));
@@ -32,6 +33,7 @@ class SignedInUserTest extends HttpSeamTest {
             {
               "name": "Beatriz Lima",
               "roles": ["PHARMACIST"],
+              "permissions": ["LIST_ORDERS", "OPEN_PRESCRIPTION_FILE", "REGISTER_ORDER", "REGISTER_PRESCRIPTION"],
               "pharmacy": {"name": "Farmácia Primavera"}
             }
             """,
@@ -39,8 +41,9 @@ class SignedInUserTest extends HttpSeamTest {
   }
 
   @Test
-  @DisplayName("should answer with the signed-in sales agent's name, roles and pharmacy")
-  void should_answer_with_the_signed_in_sales_agents_name_roles_and_pharmacy() {
+  @DisplayName(
+      "should answer with the signed-in sales agent's name, roles, permissions and pharmacy")
+  void should_answer_with_the_signed_in_sales_agents_name_roles_permissions_and_pharmacy() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
     data.user(primavera, "Beatriz Lima", Set.of(Role.PHARMACIST));
@@ -58,6 +61,7 @@ class SignedInUserTest extends HttpSeamTest {
             {
               "name": "Carlos Souza",
               "roles": ["SALES_AGENT"],
+              "permissions": ["LIST_ORDERS", "OPEN_PRESCRIPTION_FILE", "REGISTER_ORDER", "REGISTER_PRESCRIPTION"],
               "pharmacy": {"name": "Farmácia Horizonte"}
             }
             """,
@@ -88,6 +92,7 @@ class SignedInUserTest extends HttpSeamTest {
             {
               "name": "Beatriz Lima",
               "roles": ["PHARMACIST", "SALES_AGENT"],
+              "permissions": ["LIST_ORDERS", "OPEN_PRESCRIPTION_FILE", "REGISTER_ORDER", "REGISTER_PRESCRIPTION"],
               "pharmacy": {"name": "Farmácia Primavera"}
             }
             """,
@@ -95,8 +100,8 @@ class SignedInUserTest extends HttpSeamTest {
   }
 
   @Test
-  @DisplayName("should answer with no roles for a signed-in user who holds none")
-  void should_answer_with_no_roles_for_a_signed_in_user_who_holds_none() {
+  @DisplayName("should answer with no roles and no permissions for a signed-in user who holds none")
+  void should_answer_with_no_roles_and_no_permissions_for_a_signed_in_user_who_holds_none() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
     var user = data.user(primavera, "Ana Costa", Set.of());
@@ -114,6 +119,35 @@ class SignedInUserTest extends HttpSeamTest {
             {
               "name": "Ana Costa",
               "roles": [],
+              "permissions": [],
+              "pharmacy": {"name": "Farmácia Primavera"}
+            }
+            """,
+            JsonCompareMode.STRICT);
+  }
+
+  @Test
+  @DisplayName(
+      "should answer the permissions the signed-in actor's roles grant, not the stored user's")
+  void should_answer_the_permissions_the_signed_in_actors_roles_grant_not_the_stored_users() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var pharmacist = data.user(primavera, "Beatriz Lima", Set.of(Role.PHARMACIST));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(new Actor(pharmacist.id(), pharmacist.pharmacyId(), Set.of()));
+
+    ResponseSpec response = http.get().uri("/api/me").exchange();
+
+    response
+        .expectStatus()
+        .isOk()
+        .expectBody()
+        .json(
+            """
+            {
+              "name": "Beatriz Lima",
+              "roles": ["PHARMACIST"],
+              "permissions": [],
               "pharmacy": {"name": "Farmácia Primavera"}
             }
             """,

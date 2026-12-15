@@ -13,9 +13,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 /**
  * Tests at the backend's HTTP API: the whole app on a real port, against PostgreSQL, with the
@@ -43,6 +47,21 @@ public abstract class HttpSeamTest {
   @AfterEach
   void signOut() {
     signIn.signOut();
+  }
+
+  /** Expects the 403 a user whose roles don't grant the operation's permission gets (ADR 0014). */
+  protected static void expectPermissionDenied(ResponseSpec response) {
+    response
+        .expectStatus()
+        .isEqualTo(HttpStatus.FORBIDDEN)
+        .expectHeader()
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .expectBody()
+        .json(
+            """
+            {"type": "/problems/permission-denied", "title": "Forbidden", "status": 403}
+            """,
+            JsonCompareMode.STRICT);
   }
 
   /**

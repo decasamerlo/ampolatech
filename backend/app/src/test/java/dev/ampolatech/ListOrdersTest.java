@@ -281,36 +281,17 @@ class ListOrdersTest extends HttpSeamTest {
   }
 
   @Test
-  @DisplayName("should answer a signed-in user who holds no role")
-  void should_answer_a_signed_in_user_who_holds_no_role() {
+  @DisplayName("should refuse a signed-in user who holds no role")
+  void should_refuse_a_signed_in_user_who_holds_no_role() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
     var ana = data.user(primavera, "Ana Costa", Set.of());
     var carlos = data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
-    var order =
-        data.order(ana, "Marina Duarte", "Dr. Paulo Reis", Instant.parse("2026-11-27T14:30:00Z"));
     data.order(carlos, "Renato Faria", "Dra. Helena Prado", Instant.parse("2026-11-28T10:00:00Z"));
     signIn.signIn(ana);
 
     ResponseSpec response = http.get().uri("/api/orders").exchange();
 
-    response
-        .expectStatus()
-        .isOk()
-        .expectBody()
-        .json(
-            """
-            [
-              {
-                "id": "%s",
-                "patientName": "Marina Duarte",
-                "doctorName": "Dr. Paulo Reis",
-                "createdAt": "2026-11-27T14:30:00Z",
-                "createdBy": {"name": "Ana Costa"}
-              }
-            ]
-            """
-                .formatted(order.id().value()),
-            JsonCompareMode.STRICT);
+    expectPermissionDenied(response);
   }
 }

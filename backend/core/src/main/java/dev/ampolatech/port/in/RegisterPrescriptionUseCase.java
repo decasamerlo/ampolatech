@@ -9,9 +9,11 @@ public interface RegisterPrescriptionUseCase {
 
   /**
    * Registers a prescription for the actor's pharmacy, with its files in the order given. It
-   * refuses the first file that breaks a rule with an {@link
-   * dev.ampolatech.domain.InvalidInputException} that names the file by its position among {@link
-   * Command#files()}, and then registers nothing.
+   * refuses an actor whose roles don't grant {@link
+   * dev.ampolatech.domain.Permission#REGISTER_PRESCRIPTION} with a {@link
+   * dev.ampolatech.domain.PermissionDeniedException}, before it reads the files. It refuses the
+   * first file that breaks a rule with an {@link dev.ampolatech.domain.InvalidInputException} that
+   * names the file by its position among {@link Command#files()}. Refused, it registers nothing.
    */
   Result registerPrescription(Command command);
 

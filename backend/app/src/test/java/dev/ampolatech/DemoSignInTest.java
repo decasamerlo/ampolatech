@@ -49,6 +49,9 @@ class DemoSignInTest {
             {
               "name": "Joana Exemplo",
               "roles": ["SALES_AGENT"],
+              "permissions": [
+                "LIST_ORDERS", "OPEN_PRESCRIPTION_FILE", "REGISTER_ORDER", "REGISTER_PRESCRIPTION"
+              ],
               "pharmacy": {"name": "Farmácia Exemplo"}
             }
             """,

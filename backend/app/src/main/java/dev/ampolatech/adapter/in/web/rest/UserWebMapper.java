@@ -1,8 +1,10 @@
 package dev.ampolatech.adapter.in.web.rest;
 
+import dev.ampolatech.adapter.in.web.rest.model.PermissionDto;
 import dev.ampolatech.adapter.in.web.rest.model.RoleDto;
 import dev.ampolatech.adapter.in.web.rest.model.SignedInUserDto;
 import dev.ampolatech.adapter.in.web.rest.model.UserDto;
+import dev.ampolatech.domain.Permission;
 import dev.ampolatech.domain.Role;
 import dev.ampolatech.domain.User;
 import dev.ampolatech.port.in.GetSignedInUserQuery;
@@ -22,7 +24,10 @@ class UserWebMapper {
   SignedInUserDto toDto(GetSignedInUserQuery.Result signedIn) {
     User user = signedIn.user();
     return new SignedInUserDto(
-        user.name(), roleDtos(user.roles()), pharmacyMapper.toDto(signedIn.pharmacy()));
+        user.name(),
+        roleDtos(user.roles()),
+        permissionDtos(signedIn.permissions()),
+        pharmacyMapper.toDto(signedIn.pharmacy()));
   }
 
   UserDto toDto(User user) {
@@ -45,6 +50,23 @@ class UserWebMapper {
     return switch (role) {
       case PHARMACIST -> RoleDto.PHARMACIST;
       case SALES_AGENT -> RoleDto.SALES_AGENT;
+    };
+  }
+
+  // The spec promises the permissions in its Permission schema's order, as with roleDtos.
+  private static Set<PermissionDto> permissionDtos(Set<Permission> permissions) {
+    return permissions.stream()
+        .map(UserWebMapper::permissionDto)
+        .collect(Collectors.toCollection(() -> EnumSet.noneOf(PermissionDto.class)));
+  }
+
+  // Each constant written out, as in roleDto.
+  private static PermissionDto permissionDto(Permission permission) {
+    return switch (permission) {
+      case LIST_ORDERS -> PermissionDto.LIST_ORDERS;
+      case OPEN_PRESCRIPTION_FILE -> PermissionDto.OPEN_PRESCRIPTION_FILE;
+      case REGISTER_ORDER -> PermissionDto.REGISTER_ORDER;
+      case REGISTER_PRESCRIPTION -> PermissionDto.REGISTER_PRESCRIPTION;
     };
   }
 }

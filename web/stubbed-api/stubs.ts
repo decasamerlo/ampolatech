@@ -4,6 +4,7 @@ import type {
 	FieldError,
 	InternalServerErrorResponse,
 	Order,
+	Permission,
 	Prescription,
 	SignedInUser,
 } from "../src/shared/api/generated/model";
@@ -12,27 +13,40 @@ import type {
 // against a model Orval generates: "Typed stubs" in
 // docs/conventions/testing.md says why.
 
+// Every permission, in the Permission schema's order, as the API sends a
+// user's.
+const everyPermission = [
+	"LIST_ORDERS",
+	"OPEN_PRESCRIPTION_FILE",
+	"REGISTER_ORDER",
+	"REGISTER_PRESCRIPTION",
+] satisfies Permission[];
+
 export const salesAgent = {
 	name: "Joana Exemplo",
 	roles: ["SALES_AGENT"],
+	permissions: everyPermission,
 	pharmacy: { name: "Farmácia Exemplo" },
 } satisfies SignedInUser;
 
 export const pharmacistAndSalesAgent = {
 	name: "Ana Lima",
 	roles: ["PHARMACIST", "SALES_AGENT"],
+	permissions: everyPermission,
 	pharmacy: { name: "Farmácia Exemplo" },
 } satisfies SignedInUser;
 
 export const pharmacist = {
 	name: "Ana Lima",
 	roles: ["PHARMACIST"],
+	permissions: everyPermission,
 	pharmacy: { name: "Farmácia Exemplo" },
 } satisfies SignedInUser;
 
 export const noRole = {
 	name: "Carlos Souza",
 	roles: [],
+	permissions: [],
 	pharmacy: { name: "Farmácia Exemplo" },
 } satisfies SignedInUser;
 
