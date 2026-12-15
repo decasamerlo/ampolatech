@@ -6,6 +6,7 @@ import dev.ampolatech.domain.InvalidInputException;
 import dev.ampolatech.domain.NotFoundException;
 import dev.ampolatech.domain.Order;
 import dev.ampolatech.domain.OrderId;
+import dev.ampolatech.domain.Permission;
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.PrescriptionId;
@@ -39,6 +40,8 @@ public class OrderApplicationService
 
   @Override
   public List<ListOrdersQuery.Result> listOrders(Actor actor) {
+    actor.requirePermission(Permission.LIST_ORDERS);
+
     List<Order> pharmacyOrders = orders.listNewestFirst(actor.pharmacyId());
     if (pharmacyOrders.isEmpty()) {
       return List.of();
@@ -123,6 +126,8 @@ public class OrderApplicationService
 
   @Override
   public RegisterOrderUseCase.Result registerOrder(RegisterOrderUseCase.Command command) {
+    command.actor().requirePermission(Permission.REGISTER_ORDER);
+
     Actor actor = command.actor();
     User creator = creator(actor);
 
@@ -167,6 +172,8 @@ public class OrderApplicationService
 
   @Override
   public PrescriptionFile getOrderPrescriptionFile(Actor actor, OrderId orderId, int position) {
+    actor.requirePermission(Permission.OPEN_PRESCRIPTION_FILE);
+
     Order order =
         orders
             .findById(orderId, actor.pharmacyId())

@@ -3,6 +3,7 @@ import type { ZodType } from "zod";
 import type {
 	BadRequestResponse,
 	ContentTooLargeResponse,
+	ForbiddenResponse,
 	InternalServerErrorResponse,
 	Order,
 	Prescription,
@@ -38,10 +39,14 @@ const statuses: { [O in Operation]: number } = {
 // The problems each operation answers with, as the spec declares them.
 type Problems = {
 	"GET /api/me": InternalServerErrorResponse;
-	"GET /api/orders": InternalServerErrorResponse;
-	"POST /api/orders": BadRequestResponse | InternalServerErrorResponse;
+	"GET /api/orders": ForbiddenResponse | InternalServerErrorResponse;
+	"POST /api/orders":
+		| BadRequestResponse
+		| ForbiddenResponse
+		| InternalServerErrorResponse;
 	"POST /api/prescriptions":
 		| BadRequestResponse
+		| ForbiddenResponse
 		| ContentTooLargeResponse
 		| InternalServerErrorResponse;
 };

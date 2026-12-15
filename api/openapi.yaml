@@ -17,7 +17,9 @@ paths:
       tags: [users]
       responses:
         "200":
-          description: The signed-in user, with their roles and the pharmacy they work for.
+          description: >-
+            The signed-in user, with their roles, the permissions those roles
+            grant, and the pharmacy they work for.
           content:
             application/json:
               schema:
@@ -38,6 +40,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Order"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalServerError"
     post:
@@ -59,6 +63,8 @@ paths:
                 $ref: "#/components/schemas/Order"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "500":
           $ref: "#/components/responses/InternalServerError"
   /api/orders/{orderId}/prescription/files/{position}:
@@ -108,6 +114,8 @@ paths:
               schema:
                 type: string
                 format: binary
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -132,6 +140,8 @@ paths:
                 $ref: "#/components/schemas/Prescription"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "413":
           $ref: "#/components/responses/ContentTooLarge"
         "500":
@@ -150,6 +160,14 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: >-
+        The signed-in user's roles don't grant the permission the operation
+        needs.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/PermissionDeniedProblem"
     NotFound:
       description: Something the request named isn't there.
       content:
@@ -165,7 +183,7 @@ components:
   schemas:
     SignedInUser:
       type: object
-      required: [name, roles, pharmacy]
+      required: [name, roles, permissions, pharmacy]
       properties:
         name:
           type: string
@@ -177,12 +195,28 @@ components:
           uniqueItems: true
           items:
             $ref: "#/components/schemas/Role"
+        permissions:
+          description: >-
+            The permissions the user's roles grant, each once, in the order the
+            Permission schema lists them. A user with no role holds none.
+          type: array
+          uniqueItems: true
+          items:
+            $ref: "#/components/schemas/Permission"
         pharmacy:
           $ref: "#/components/schemas/Pharmacy"
     Role:
-      description: What a user may do in their pharmacy.
+      description: A named set of permissions a user holds in their pharmacy.
       type: string
       enum: [PHARMACIST, SALES_AGENT]
+    Permission:
+      description: >-
+        One thing a user may do in their pharmacy, each covering one
+        operation. LIST_ORDERS: listOrders. OPEN_PRESCRIPTION_FILE:
+        getOrderPrescriptionFile. REGISTER_ORDER: registerOrder.
+        REGISTER_PRESCRIPTION: registerPrescription.
+      type: string
+      enum: [LIST_ORDERS, OPEN_PRESCRIPTION_FILE, REGISTER_ORDER, REGISTER_PRESCRIPTION]
     Pharmacy:
       type: object
       required: [name]
@@ -363,6 +397,32 @@ components:
             position.
           type: string
           enum: [ORDER_NOT_FOUND, PRESCRIPTION_NOT_FOUND, FILE_NOT_FOUND]
+    # The signed-in user's roles don't grant the operation's permission (ADR
+    # 0014): Problem's five members, with the type pinned, and no code.
+    PermissionDeniedProblem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          description: A URI reference that identifies the problem type.
+          type: string
+          format: uri-reference
+          const: /problems/permission-denied
+        title:
+          description: A short, human-readable summary of the problem type.
+          type: string
+        status:
+          description: The HTTP status code of this occurrence of the problem.
+          type: integer
+          minimum: 100
+          maximum: 599
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          type: string
+        instance:
+          description: A URI reference that identifies this occurrence of the problem.
+          type: string
+          format: uri-reference
     FieldError:
       type: object
       required: [field, code]

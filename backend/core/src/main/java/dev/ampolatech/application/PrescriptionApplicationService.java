@@ -4,6 +4,7 @@ import dev.ampolatech.domain.Actor;
 import dev.ampolatech.domain.AuditTrail;
 import dev.ampolatech.domain.FileContent;
 import dev.ampolatech.domain.InvalidInputException;
+import dev.ampolatech.domain.Permission;
 import dev.ampolatech.domain.Prescription;
 import dev.ampolatech.domain.PrescriptionFile;
 import dev.ampolatech.domain.PrescriptionId;
@@ -27,6 +28,8 @@ public class PrescriptionApplicationService implements RegisterPrescriptionUseCa
   @Override
   public RegisterPrescriptionUseCase.Result registerPrescription(
       RegisterPrescriptionUseCase.Command command) {
+    command.actor().requirePermission(Permission.REGISTER_PRESCRIPTION);
+
     Actor actor = command.actor();
     List<PrescriptionFile> files = filesOf(command);
 

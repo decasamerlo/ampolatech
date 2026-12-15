@@ -7,7 +7,11 @@ import java.util.List;
 
 public interface ListOrdersQuery {
 
-  /** The orders of the actor's pharmacy, the one registered last first. */
+  /**
+   * The orders of the actor's pharmacy, the one registered last first. It refuses an actor whose
+   * roles don't grant {@link dev.ampolatech.domain.Permission#LIST_ORDERS} with a {@link
+   * dev.ampolatech.domain.PermissionDeniedException}.
+   */
   List<Result> listOrders(Actor actor);
 
   /**

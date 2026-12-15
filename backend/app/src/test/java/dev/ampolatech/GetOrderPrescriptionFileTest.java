@@ -156,6 +156,30 @@ class GetOrderPrescriptionFileTest extends HttpSeamTest {
     expectNotFound(response, "FILE_NOT_FOUND");
   }
 
+  @Test
+  @DisplayName("should refuse a signed-in user who holds no role, before it reads the order")
+  void should_refuse_a_signed_in_user_who_holds_no_role_before_it_reads_the_order() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var ana = data.user(primavera, "Ana Costa", Set.of());
+    var salesAgent = data.user(primavera, "Diego Alves", Set.of(Role.SALES_AGENT));
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    var order =
+        data.order(
+            salesAgent,
+            "Marina Duarte",
+            "Dr. Paulo Reis",
+            data.prescription(salesAgent, REGISTERED_AT),
+            REGISTERED_AT);
+    signIn.signIn(ana);
+
+    ResponseSpec existing = fileOf(order.id().value(), 0);
+    ResponseSpec missing = fileOf(UUID.randomUUID(), 0);
+
+    expectPermissionDenied(existing);
+    expectPermissionDenied(missing);
+  }
+
   private ResponseSpec fileOf(UUID orderId, int position) {
     return http.get()
         .uri("/api/orders/{orderId}/prescription/files/{position}", orderId, position)

@@ -121,8 +121,8 @@ class RegisterPrescriptionTest extends HttpSeamTest {
   }
 
   @Test
-  @DisplayName("should register for a signed-in user who holds no role")
-  void should_register_for_a_signed_in_user_who_holds_no_role() {
+  @DisplayName("should refuse a signed-in user who holds no role, and store nothing")
+  void should_refuse_a_signed_in_user_who_holds_no_role_and_store_nothing() {
     var primavera = data.pharmacy("Farmácia Primavera");
     var horizonte = data.pharmacy("Farmácia Horizonte");
     var ana = data.user(primavera, "Ana Costa", Set.of());
@@ -132,10 +132,24 @@ class RegisterPrescriptionTest extends HttpSeamTest {
     ResponseSpec response =
         register(new FilePart("receita.pdf", "application/pdf", TestFiles.pdf(2_000)));
 
-    UUID id = registeredId(response);
-    assertThat(prescriptionsOf(primavera))
-        .containsExactly(new StoredPrescription(id, REGISTERED_AT, ana.id().value()));
+    expectPermissionDenied(response);
+    assertThat(prescriptionsOf(primavera)).isEmpty();
     assertThat(prescriptionsOf(horizonte)).isEmpty();
+  }
+
+  @Test
+  @DisplayName("should refuse an empty file from a user who holds no role as a refused permission")
+  void should_refuse_an_empty_file_from_a_user_who_holds_no_role_as_a_refused_permission() {
+    var primavera = data.pharmacy("Farmácia Primavera");
+    var horizonte = data.pharmacy("Farmácia Horizonte");
+    var ana = data.user(primavera, "Ana Costa", Set.of());
+    data.user(horizonte, "Carlos Souza", Set.of(Role.SALES_AGENT));
+    signIn.signIn(ana);
+
+    ResponseSpec response = register(new FilePart("receita.pdf", "application/pdf", new byte[0]));
+
+    expectPermissionDenied(response);
+    assertThat(prescriptionsOf(primavera)).isEmpty();
   }
 
   @Test

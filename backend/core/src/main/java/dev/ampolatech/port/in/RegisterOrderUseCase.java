@@ -11,9 +11,11 @@ import java.util.Optional;
 public interface RegisterOrderUseCase {
 
   /**
-   * Registers an order for the actor's pharmacy. It refuses a blank name, and a prescription the
-   * pharmacy doesn't have, with an {@link dev.ampolatech.domain.InvalidInputException}, and then
-   * registers nothing.
+   * Registers an order for the actor's pharmacy. It refuses an actor whose roles don't grant {@link
+   * dev.ampolatech.domain.Permission#REGISTER_ORDER} with a {@link
+   * dev.ampolatech.domain.PermissionDeniedException}, before it reads the command's other inputs.
+   * It refuses a blank name, and a prescription the pharmacy doesn't have, with an {@link
+   * dev.ampolatech.domain.InvalidInputException}. Refused, it registers nothing.
    */
   Result registerOrder(Command command);
 
