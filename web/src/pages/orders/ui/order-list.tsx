@@ -2,7 +2,8 @@ import { OrderCard } from "@/entities/order";
 import { useListOrders } from "@/shared/api/generated/orders/orders";
 import { FailedReadAlert } from "@/shared/ui/failed-read-alert";
 
-export function OrderList() {
+/** The pharmacy's orders, each linking its prescription's files when `canOpenFiles`. */
+export function OrderList({ canOpenFiles }: { canOpenFiles: boolean }) {
 	const query = useListOrders();
 	if (query.isPending) {
 		return <p className="text-slate-600">Carregando…</p>;
@@ -13,6 +14,7 @@ export function OrderList() {
 				error={query.error}
 				notReached="Não foi possível carregar os pedidos: o servidor não respondeu. Verifique sua conexão."
 				problem="Não foi possível carregar os pedidos: o servidor encontrou um erro."
+				permissionDenied="Não foi possível carregar os pedidos: seu perfil não tem permissão para isso."
 				onRetry={() => query.refetch()}
 			/>
 		);
@@ -25,7 +27,7 @@ export function OrderList() {
 		<ul className="space-y-3">
 			{orders.map((order) => (
 				<li key={order.id}>
-					<OrderCard order={order} />
+					<OrderCard order={order} canOpenFiles={canOpenFiles} />
 				</li>
 			))}
 		</ul>

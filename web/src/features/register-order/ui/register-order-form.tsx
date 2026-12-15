@@ -20,9 +20,15 @@ type Names = z.infer<typeof namesSchema>;
 
 /**
  * Registers an order with the patient's and the doctor's names and, when
- * files are picked, the prescription they make, registered first.
+ * files are picked, the prescription they make, registered first. Without
+ * `canRegisterPrescription`, the form has no picker and registers the order
+ * alone.
  */
-export function RegisterOrderForm() {
+export function RegisterOrderForm({
+	canRegisterPrescription,
+}: {
+	canRegisterPrescription: boolean;
+}) {
 	const id = useId();
 	const queryClient = useQueryClient();
 	const registerPrescription = useRegisterPrescription();
@@ -125,24 +131,26 @@ export function RegisterOrderForm() {
 					</p>
 				)}
 			</div>
-			<div className="space-y-2">
-				<Label htmlFor={`${id}-files`}>Receita (opcional)</Label>
-				<FileInput
-					id={`${id}-files`}
-					// The three types a prescription is registered with.
-					accept="image/jpeg,image/png,application/pdf"
-					aria-invalid={refusal.files !== undefined}
-					aria-describedby={refusal.files && `${id}-files-error`}
-					files={files}
-					onFilesChange={pickFiles}
-				/>
-				{refusal.files && (
-					<p id={`${id}-files-error`} className="text-sm text-red-700">
-						{refusal.files}
-					</p>
-				)}
-				<PickedFiles files={files} refusals={refusal.fileAt} />
-			</div>
+			{canRegisterPrescription && (
+				<div className="space-y-2">
+					<Label htmlFor={`${id}-files`}>Receita (opcional)</Label>
+					<FileInput
+						id={`${id}-files`}
+						// The three types a prescription is registered with.
+						accept="image/jpeg,image/png,application/pdf"
+						aria-invalid={refusal.files !== undefined}
+						aria-describedby={refusal.files && `${id}-files-error`}
+						files={files}
+						onFilesChange={pickFiles}
+					/>
+					{refusal.files && (
+						<p id={`${id}-files-error`} className="text-sm text-red-700">
+							{refusal.files}
+						</p>
+					)}
+					<PickedFiles files={files} refusals={refusal.fileAt} />
+				</div>
+			)}
 			{refusal.alert && (
 				<p role="alert" className="text-red-700">
 					{refusal.alert}
