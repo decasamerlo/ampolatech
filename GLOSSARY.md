@@ -20,7 +20,11 @@ _Avoid_: Principal
 
 **Role**:
 A named set of permissions a user holds in their pharmacy, such as sales agent or pharmacist. It is often named after a job, but needn't match the jobs its holder does.
-_Avoid_: Permission, job, profile (a false friend of _perfil_), access level
+_Avoid_: Job, profile (a false friend of _perfil_), access level
+
+**Permission**:
+One thing a user may do in their pharmacy, such as registering an order. Each permission covers one operation, and a user holds it only through a role that grants it.
+_Avoid_: Privilege, right
 
 **Doctor**:
 The physician who wrote a prescription. Doctors don't use AmpolaTech; they send their prescriptions to a sales agent over WhatsApp.
