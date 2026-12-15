@@ -1,6 +1,7 @@
 package dev.ampolatech.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
@@ -43,6 +44,49 @@ class ActorTest {
 
     assertThatExceptionOfType(UnsupportedOperationException.class)
         .isThrownBy(() -> actor.roles().add(Role.SALES_AGENT));
+  }
+
+  @Test
+  @DisplayName("should hold the permissions its roles grant")
+  void should_hold_the_permissions_its_roles_grant() {
+    var actor = new Actor(USER_ID, PHARMACY_ID, Set.of(Role.PHARMACIST));
+
+    assertThat(actor.permissions()).isEqualTo(Role.PHARMACIST.permissions());
+  }
+
+  @Test
+  @DisplayName("should hold no permission when it holds no role")
+  void should_hold_no_permission_when_it_holds_no_role() {
+    var actor = new Actor(USER_ID, PHARMACY_ID, Set.of());
+
+    assertThat(actor.permissions()).isEmpty();
+  }
+
+  @Test
+  @DisplayName("should allow what one of its roles grants")
+  void should_allow_what_one_of_its_roles_grants() {
+    var actor = new Actor(USER_ID, PHARMACY_ID, Set.of(Role.SALES_AGENT));
+
+    assertThatCode(() -> actor.requirePermission(Permission.REGISTER_ORDER))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  @DisplayName("should refuse what none of its roles grants, naming the permission")
+  void should_refuse_what_none_of_its_roles_grants_naming_the_permission() {
+    var actor = new Actor(USER_ID, PHARMACY_ID, Set.of());
+
+    assertThatExceptionOfType(PermissionDeniedException.class)
+        .isThrownBy(() -> actor.requirePermission(Permission.LIST_ORDERS))
+        .satisfies(denied -> assertThat(denied.permission()).isEqualTo(Permission.LIST_ORDERS));
+  }
+
+  @Test
+  @DisplayName("should reject a null permission to check")
+  void should_reject_a_null_permission_to_check() {
+    var actor = new Actor(USER_ID, PHARMACY_ID, ROLES);
+
+    assertThatNullPointerException().isThrownBy(() -> actor.requirePermission(null));
   }
 
   @Test
