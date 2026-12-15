@@ -2,6 +2,7 @@ import type {
 	BadRequestResponse,
 	ContentTooLargeResponse,
 	FieldError,
+	ForbiddenResponse,
 	InternalServerErrorResponse,
 	Order,
 	Permission,
@@ -42,6 +43,18 @@ export const pharmacist = {
 	permissions: everyPermission,
 	pharmacy: { name: "Farmácia Exemplo" },
 } satisfies SignedInUser;
+
+/**
+ * A sales agent whose roles grant every permission but `missing`: the web
+ * app reads the permissions alone, never the roles, so the stub's roles
+ * don't say which it holds.
+ */
+export function salesAgentWithout(missing: Permission) {
+	return {
+		...salesAgent,
+		permissions: everyPermission.filter((held) => held !== missing),
+	} satisfies SignedInUser;
+}
 
 export const noRole = {
 	name: "Carlos Souza",
@@ -106,3 +119,9 @@ export const contentTooLarge = {
 	title: "Content Too Large",
 	status: 413,
 } satisfies ContentTooLargeResponse;
+
+export const permissionDenied = {
+	type: "/problems/permission-denied",
+	title: "Forbidden",
+	status: 403,
+} satisfies ForbiddenResponse;

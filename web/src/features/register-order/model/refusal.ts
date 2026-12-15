@@ -1,9 +1,13 @@
 import { ApiUnreachableError, type ErrorType } from "@/shared/api/call-api";
 import type { FieldError, FieldErrorCode } from "@/shared/api/generated/model";
+import { isPermissionDenied } from "@/shared/api/permission-denied";
 import { type NameField, nameMessages } from "./names-schema";
 
 const problemAlert =
 	"Não foi possível registrar o pedido: o servidor encontrou um erro. Tente novamente.";
+
+const permissionDeniedAlert =
+	"Não foi possível registrar o pedido: seu perfil não tem permissão para isso.";
 
 const notReachedAlert =
 	"Não foi possível confirmar o registro do pedido: o servidor não respondeu. Confira a lista de pedidos antes de enviar de novo.";
@@ -39,12 +43,16 @@ const fileField = /^files\[(\d+)\]$/;
 /**
  * Reads a failed request's error: each entry of a refused input where its
  * field shows, and anything else as the one alert, worded by whether the
- * API was reached (docs/conventions/api.md).
+ * API was reached and, when it answered, by whether it refused a permission
+ * (docs/conventions/api.md).
  */
 export function refusalOf(error: ErrorType<unknown> | Error): Refusal {
 	const refusal: Refusal = { ...noRefusal, names: {}, fileAt: {} };
 	if (error instanceof ApiUnreachableError) {
 		return { ...refusal, alert: notReachedAlert, mayHaveLanded: true };
+	}
+	if (isPermissionDenied(error)) {
+		return { ...refusal, alert: permissionDeniedAlert };
 	}
 	const errors = entriesOf(error);
 	if (errors === undefined) {

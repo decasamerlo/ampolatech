@@ -11,7 +11,17 @@ function dateAndTime(instant: string): string {
 	return `${dateFormat.format(registeredAt)} ${timeFormat.format(registeredAt)}`;
 }
 
-export function OrderCard({ order }: { order: Order }) {
+/**
+ * One order. Its prescription's files are links that open them when
+ * `canOpenFiles`, and their names alone otherwise.
+ */
+export function OrderCard({
+	order,
+	canOpenFiles,
+}: {
+	order: Order;
+	canOpenFiles: boolean;
+}) {
 	return (
 		<dl className="grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-4">
 			<div>
@@ -41,6 +51,13 @@ export function OrderCard({ order }: { order: Order }) {
 						    names is its position in the path. */}
 						{order.prescription.files.map((file, position) => {
 							const href = getGetOrderPrescriptionFileUrl(order.id, position);
+							if (!canOpenFiles) {
+								return (
+									<span key={href} className="break-all">
+										{file.name}
+									</span>
+								);
+							}
 							return (
 								<a
 									key={href}
