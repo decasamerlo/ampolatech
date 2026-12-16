@@ -131,7 +131,7 @@ class RegisterOrderTest extends HttpSeamTest {
     signIn.signIn(salesAgent);
 
     ResponseSpec response =
-        register(Map.of("patientName", " Marina Duarte ", "doctorName", "\tDr. Paulo Reis "));
+        register(Map.of("patientName", " Marina Duarte\u2003", "doctorName", "\tDr. Paulo Reis "));
 
     String expected =
         """
