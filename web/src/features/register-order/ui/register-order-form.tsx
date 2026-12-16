@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/button";
 import { FileInput } from "@/shared/ui/file-input";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { RequestId } from "@/shared/ui/request-id";
 import { namesSchema, namesSchemaOptions } from "../model/names-schema";
 import { noRefusal, type Refusal, refusalOf } from "../model/refusal";
 import { PickedFiles } from "./picked-files";
@@ -156,6 +157,7 @@ export function RegisterOrderForm({
 					{refusal.alert}
 				</p>
 			)}
+			{refusal.requestId && <RequestId id={refusal.requestId} />}
 			<Button type="submit" disabled={isSubmitting}>
 				Registrar pedido
 			</Button>

@@ -87,10 +87,15 @@ export const orderWithPrescription = {
 	},
 } satisfies Order;
 
+// The request ids the problem stubs carry, each in its stub's instance as
+// urn:uuid: followed by the id (ADR 0015).
+export const serverErrorRequestId = "5f0c2a7e-3b9d-4e61-8a2f-7c4d1e9b6a30";
+export const permissionDeniedRequestId = "e2d9f4a1-7c3b-4f85-a0d6-9b1e3c5f7a28";
+
 export const serverError = {
 	title: "Internal Server Error",
 	status: 500,
-	instance: "urn:uuid:5f0c2a7e-3b9d-4e61-8a2f-7c4d1e9b6a30",
+	instance: `urn:uuid:${serverErrorRequestId}`,
 } satisfies InternalServerErrorResponse;
 
 export const registeredOrder = {
@@ -127,5 +132,5 @@ export const permissionDenied = {
 	type: "/problems/permission-denied",
 	title: "Forbidden",
 	status: 403,
-	instance: "urn:uuid:e2d9f4a1-7c3b-4f85-a0d6-9b1e3c5f7a28",
+	instance: `urn:uuid:${permissionDeniedRequestId}`,
 } satisfies ForbiddenResponse;

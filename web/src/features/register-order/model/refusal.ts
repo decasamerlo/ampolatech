@@ -1,6 +1,7 @@
 import { ApiUnreachableError, type ErrorType } from "@/shared/api/call-api";
 import type { FieldError, FieldErrorCode } from "@/shared/api/generated/model";
 import { isPermissionDenied } from "@/shared/api/permission-denied";
+import { requestIdOf } from "@/shared/api/request-id";
 import { type NameField, nameMessages } from "./names-schema";
 
 const problemAlert =
@@ -24,6 +25,11 @@ export type Refusal = {
 	fileAt: Record<number, string>;
 	/** What shows as the form's one alert. */
 	alert?: string;
+	/**
+	 * The id of the request that answered the problem, shown beside the
+	 * alert when the alert is the problem text (ADR 0015).
+	 */
+	requestId?: string;
 	/** Whether the held prescription is no longer one to send. */
 	forgetPrescription: boolean;
 	/** Whether the API wasn't reached, so the write may have landed. */
@@ -56,13 +62,16 @@ export function refusalOf(error: ErrorType<unknown> | Error): Refusal {
 	}
 	const errors = entriesOf(error);
 	if (errors === undefined) {
-		return { ...refusal, alert: problemAlert };
+		return { ...refusal, alert: problemAlert, requestId: requestIdOf(error) };
 	}
 
 	for (const entry of errors) {
 		if (!place(refusal, entry)) {
 			refusal.alert = problemAlert;
 		}
+	}
+	if (refusal.alert === problemAlert) {
+		refusal.requestId = requestIdOf(error);
 	}
 	return refusal;
 }
