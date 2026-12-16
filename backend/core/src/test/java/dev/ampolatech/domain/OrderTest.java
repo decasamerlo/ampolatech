@@ -43,7 +43,7 @@ class OrderTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "   ", "\t\n", " "})
+  @ValueSource(strings = {"", "   ", "\t\n", "\u2003"})
   @DisplayName("should refuse a blank patient's name")
   void should_refuse_a_blank_patients_name(String patientName) {
     InvalidInputException refused =
@@ -63,7 +63,7 @@ class OrderTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"", "   ", "\t\n", " "})
+  @ValueSource(strings = {"", "   ", "\t\n", "\u2003"})
   @DisplayName("should refuse a blank doctor's name")
   void should_refuse_a_blank_doctors_name(String doctorName) {
     InvalidInputException refused =
@@ -89,8 +89,8 @@ class OrderTest {
         Order.create(
             ID,
             PHARMACY_ID,
-            "  Marina Duarte\t",
-            "\nDr. Paulo Reis ",
+            "\u2003 Marina Duarte\t",
+            "\nDr. Paulo Reis\u2003",
             PRESCRIPTION_ID,
             AUDIT_TRAIL);
 
@@ -105,10 +105,10 @@ class OrderTest {
   void should_keep_the_whitespace_inside_a_name_it_registers() {
     var order =
         Order.create(
-            ID, PHARMACY_ID, "Marina  Duarte", "Dr. Paulo Reis", PRESCRIPTION_ID, AUDIT_TRAIL);
+            ID, PHARMACY_ID, "Marina  Duarte", "Dr.\u2003Paulo Reis", PRESCRIPTION_ID, AUDIT_TRAIL);
 
     assertThat(order.patientName()).isEqualTo("Marina  Duarte");
-    assertThat(order.doctorName()).isEqualTo("Dr. Paulo Reis");
+    assertThat(order.doctorName()).isEqualTo("Dr.\u2003Paulo Reis");
   }
 
   @Test
@@ -117,7 +117,9 @@ class OrderTest {
     InvalidInputException refused =
         catchThrowableOfType(
             InvalidInputException.class,
-            () -> Order.create(ID, PHARMACY_ID, "   ", DOCTOR_NAME, PRESCRIPTION_ID, AUDIT_TRAIL));
+            () ->
+                Order.create(
+                    ID, PHARMACY_ID, " \u2003 ", DOCTOR_NAME, PRESCRIPTION_ID, AUDIT_TRAIL));
 
     assertThat(refused.field()).isEqualTo("patientName");
     assertThat(refused.code()).isEqualTo(Code.BLANK);
