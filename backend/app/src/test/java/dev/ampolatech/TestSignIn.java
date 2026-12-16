@@ -4,6 +4,7 @@ import dev.ampolatech.domain.Actor;
 import dev.ampolatech.domain.CurrentActor;
 import dev.ampolatech.domain.User;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 /** The current actor in tests: each test signs in the user it acts as. */
@@ -26,11 +27,7 @@ public class TestSignIn implements CurrentActor {
   }
 
   @Override
-  public Actor get() {
-    Actor signedIn = actor.get();
-    if (signedIn == null) {
-      throw new IllegalStateException("No user is signed in: the test must call signIn first");
-    }
-    return signedIn;
+  public Optional<Actor> find() {
+    return Optional.ofNullable(actor.get());
   }
 }

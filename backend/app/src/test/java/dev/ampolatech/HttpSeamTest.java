@@ -83,11 +83,28 @@ public abstract class HttpSeamTest {
    */
   protected HttpResponse<String> postUnvalidated(String path, String json)
       throws IOException, InterruptedException {
-    HttpRequest request =
+    return send(
         HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(json))
-            .build();
+            .build());
+  }
+
+  /**
+   * Sends a request with no body and no check against the spec, of the request or of its answer:
+   * for a path or a method the spec doesn't declare, such as a path nothing maps, whose answer the
+   * test checks itself.
+   */
+  protected HttpResponse<String> requestUnvalidated(String method, String path)
+      throws IOException, InterruptedException {
+    return send(
+        HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+            .method(method, HttpRequest.BodyPublishers.noBody())
+            .build());
+  }
+
+  private static HttpResponse<String> send(HttpRequest request)
+      throws IOException, InterruptedException {
     try (HttpClient client = HttpClient.newHttpClient()) {
       return client.send(request, HttpResponse.BodyHandlers.ofString());
     }
