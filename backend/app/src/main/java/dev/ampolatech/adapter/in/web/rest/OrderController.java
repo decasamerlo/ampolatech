@@ -35,11 +35,14 @@ class OrderController implements OrdersApi {
   @Override
   public ResponseEntity<List<OrderDto>> listOrders() {
     List<ListOrdersQuery.Result> results = listOrders.listOrders(currentActor.get());
-    return ResponseEntity.ok(
-        results.stream()
-            .map(result ->
-                mapper.toDto(result.order(), result.createdBy(), result.prescriptionFileNames()))
-            .toList());
+    return ResponseEntity.ok()
+        .contentType(MediaType.APPLICATION_JSON)
+        .body(
+            results.stream()
+                .map(result ->
+                    mapper.toDto(
+                        result.order(), result.createdBy(), result.prescriptionFileNames()))
+                .toList());
   }
 
   @Override
@@ -49,6 +52,7 @@ class OrderController implements OrdersApi {
     RegisterOrderUseCase.Result registered = registerOrder.registerOrder(command);
 
     return ResponseEntity.status(HttpStatus.CREATED)
+        .contentType(MediaType.APPLICATION_JSON)
         .body(
             mapper.toDto(
                 registered.order(), registered.createdBy(), registered.prescriptionFileNames()));
