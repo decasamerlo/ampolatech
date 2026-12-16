@@ -38,18 +38,20 @@ class ProblemLogTest extends HttpSeamTest {
     signIn.signIn(salesAgent);
     UUID unknownPrescription = UUID.randomUUID();
 
-    http.post()
-        .uri("/api/orders")
-        .contentType(MediaType.APPLICATION_JSON)
-        .body(
-            """
-            {"patientName": "Marina Duarte", "doctorName": "Dr. Paulo Reis",
-             "prescriptionId": "%s"}
-            """
-                .formatted(unknownPrescription))
-        .exchange()
-        .expectStatus()
-        .isEqualTo(HttpStatus.BAD_REQUEST);
+    String body =
+        bodyOf(
+            http.post()
+                .uri("/api/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(
+                    """
+                    {"patientName": "Marina Duarte", "doctorName": "Dr. Paulo Reis",
+                     "prescriptionId": "%s"}
+                    """
+                        .formatted(unknownPrescription))
+                .exchange()
+                .expectStatus()
+                .isEqualTo(HttpStatus.BAD_REQUEST));
 
     String line = problemLine(output);
     assertThat(line)
@@ -59,7 +61,7 @@ class ProblemLogTest extends HttpSeamTest {
         .contains("pharmacyId=" + primavera.id().value())
         .doesNotContain(unknownPrescription.toString())
         .doesNotContain("Marina Duarte");
-    assertRequestId(line);
+    assertThat(requestIdOfLine(line)).isEqualTo(requestIdOf(body));
   }
 
   @Test
@@ -70,7 +72,7 @@ class ProblemLogTest extends HttpSeamTest {
     var noRole = data.user(primavera, "Diego Alves", Set.of());
     signIn.signIn(noRole);
 
-    expectPermissionDenied(registerOrder("Marina Duarte"));
+    String body = bodyOf(registerOrder("Marina Duarte").expectStatus().isForbidden());
 
     String line = problemLine(output);
     assertThat(line)
@@ -79,7 +81,7 @@ class ProblemLogTest extends HttpSeamTest {
         .contains("userId=" + noRole.id().value())
         .contains("pharmacyId=" + primavera.id().value())
         .doesNotContain("Marina Duarte");
-    assertRequestId(line);
+    assertThat(requestIdOfLine(line)).isEqualTo(requestIdOf(body));
   }
 
   @Test
@@ -91,11 +93,13 @@ class ProblemLogTest extends HttpSeamTest {
     signIn.signIn(pharmacist);
     UUID missingOrder = UUID.randomUUID();
 
-    http.get()
-        .uri("/api/orders/{orderId}/prescription/files/0", missingOrder)
-        .exchange()
-        .expectStatus()
-        .isNotFound();
+    String body =
+        bodyOf(
+            http.get()
+                .uri("/api/orders/{orderId}/prescription/files/0", missingOrder)
+                .exchange()
+                .expectStatus()
+                .isNotFound());
 
     String line = problemLine(output);
     assertThat(line)
@@ -104,7 +108,7 @@ class ProblemLogTest extends HttpSeamTest {
         .contains("userId=" + pharmacist.id().value())
         .contains("pharmacyId=" + primavera.id().value())
         .doesNotContain(missingOrder.toString());
-    assertRequestId(line);
+    assertThat(requestIdOfLine(line)).isEqualTo(requestIdOf(body));
   }
 
   @Test
@@ -120,8 +124,13 @@ class ProblemLogTest extends HttpSeamTest {
                 + " CHECK (patient_name <> 'Refused Patient')")
         .update();
 
+    String body;
     try {
-      registerOrder("Refused Patient").expectStatus().isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+      body =
+          bodyOf(
+              registerOrder("Refused Patient")
+                  .expectStatus()
+                  .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR));
     } finally {
       TestDatabase.owner()
           .sql("ALTER TABLE app_order DROP CONSTRAINT problem_log_test_check")
@@ -137,7 +146,7 @@ class ProblemLogTest extends HttpSeamTest {
         .contains("answered with a 500")
         .contains("userId=" + salesAgent.id().value())
         .contains("pharmacyId=" + primavera.id().value());
-    assertRequestId(line);
+    assertThat(requestIdOfLine(line)).isEqualTo(requestIdOf(body));
     assertThat(output.getOut())
         .contains("problem_log_test_check")
         .doesNotContain("Refused Patient")
@@ -157,7 +166,8 @@ class ProblemLogTest extends HttpSeamTest {
     assertThat(response.statusCode()).isEqualTo(405);
     String problem = problemLine(output);
     assertThat(problem).contains("status=405 type=about:blank");
-    UUID requestId = assertRequestId(problem);
+    UUID requestId = requestIdOfLine(problem);
+    assertThat(requestId).isEqualTo(requestIdOf(response.body()));
     List<String> frameworkLines =
         output.getOut().lines().filter(line -> line.contains("'DELETE' is not supported")).toList();
     assertThat(frameworkLines)
@@ -192,7 +202,7 @@ class ProblemLogTest extends HttpSeamTest {
         .hasValue(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
     String line = problemLine(output);
     assertThat(line).contains("status=404 type=about:blank").contains("userId= pharmacyId=]");
-    assertRequestId(line);
+    assertThat(requestIdOfLine(line)).isEqualTo(requestIdOf(response.body()));
   }
 
   private ResponseSpec registerOrder(String patientName) {
@@ -215,7 +225,8 @@ class ProblemLogTest extends HttpSeamTest {
     return lines.getFirst();
   }
 
-  private static UUID assertRequestId(String line) {
+  // The request's id the line prints, after checking that the line starts with its timestamp.
+  private static UUID requestIdOfLine(String line) {
     assertThat(line).matches("^\\d{4}-\\d{2}-\\d{2}T.*");
     Matcher requestId = REQUEST_ID.matcher(line);
     assertThat(requestId.find()).as("a requestId in %s", line).isTrue();

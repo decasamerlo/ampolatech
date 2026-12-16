@@ -31,6 +31,6 @@ spring:
       ddl-auto: validate
 logging:
   pattern:
-    # The ids RequestLogContextFilter puts in the MDC, on the first line of
+    # The ids RequestCorrelationFilter puts in the MDC, on the first line of
     # every event logged while a request is served (docs/conventions/logging.md).
     correlation: "[requestId=%X{requestId:-} userId=%X{userId:-} pharmacyId=%X{pharmacyId:-}] "

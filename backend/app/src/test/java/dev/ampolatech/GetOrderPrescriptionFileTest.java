@@ -17,7 +17,6 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 @DisplayName("GET /api/orders/{orderId}/prescription/files/{position}")
@@ -193,16 +192,16 @@ class GetOrderPrescriptionFileTest extends HttpSeamTest {
         .expectHeader()
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .expectBody()
-        .json(
-            """
-            {
-              "type": "/problems/not-found",
-              "title": "Not Found",
-              "status": 404,
-              "code": "%s"
-            }
-            """
-                .formatted(code),
-            JsonCompareMode.STRICT);
+        .consumeWith(
+            problem(
+                """
+                {
+                  "type": "/problems/not-found",
+                  "title": "Not Found",
+                  "status": 404,
+                  "code": "%s"
+                }
+                """
+                    .formatted(code)));
   }
 }
