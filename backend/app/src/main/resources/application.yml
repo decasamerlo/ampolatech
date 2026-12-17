@@ -7,6 +7,12 @@ spring:
   datasource:
     # The runtime role: owns no tables and can't bypass row-level security (ADR 0003).
     username: ampolatech_app
+    hikari:
+      data-source-properties:
+        # PostgreSQL's driver otherwise adds to the exception of a row the
+        # database refuses the detail that quotes the row, which a 500's
+        # stack trace logs (docs/conventions/logging.md).
+        logServerErrorDetail: false
   liquibase:
     change-log: classpath:db/postgresql/changelog/db.changelog-master.yaml
     # Migrations run as the owner, so the runtime role owns nothing.
@@ -23,3 +29,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+logging:
+  pattern:
+    # The ids RequestLogContextFilter puts in the MDC, on the first line of
+    # every event logged while a request is served (docs/conventions/logging.md).
+    correlation: "[requestId=%X{requestId:-} userId=%X{userId:-} pharmacyId=%X{pharmacyId:-}] "

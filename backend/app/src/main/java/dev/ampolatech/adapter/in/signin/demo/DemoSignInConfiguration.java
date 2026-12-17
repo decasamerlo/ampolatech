@@ -4,6 +4,7 @@ import dev.ampolatech.domain.Actor;
 import dev.ampolatech.domain.CurrentActor;
 import dev.ampolatech.domain.PharmacyId;
 import dev.ampolatech.domain.UserId;
+import java.util.Optional;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +29,6 @@ class DemoSignInConfiguration {
             UserId.of(properties.userId()),
             PharmacyId.of(properties.pharmacyId()),
             properties.roles());
-    return () -> actor;
+    return () -> Optional.of(actor);
   }
 }

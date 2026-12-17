@@ -14,6 +14,7 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
@@ -51,7 +52,6 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
    */
   @ExceptionHandler(Exception.class)
   @Nullable ResponseEntity<Object> handleUnexpected(Exception exception, WebRequest request) {
-    log.error("Unexpected error, answered with a 500", exception);
     return handleExceptionInternal(
         exception,
         ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR),
@@ -91,6 +91,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             null,
             null,
             notFoundCode(notFound.code()));
+    logProblem(problem.status(), problem.type().getValue(), " code=" + problem.code().getValue());
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(problem);
@@ -105,10 +106,10 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     };
   }
 
-  // A problem the application raises carries no detail and no instance (ADR 0013), and this one
-  // names no permission (ADR 0014).
+  // A problem the application raises carries no detail and no instance (ADR 0013), and this one's
+  // body names no permission (ADR 0014): its log line alone names the permission refused.
   @ExceptionHandler(PermissionDeniedException.class)
-  ResponseEntity<Object> handlePermissionDenied() {
+  ResponseEntity<Object> handlePermissionDenied(PermissionDeniedException denied) {
     var problem =
         new PermissionDeniedProblemDto(
             PermissionDeniedProblemDto.TypeEnum._PROBLEMS_PERMISSION_DENIED,
@@ -116,6 +117,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             HttpStatus.FORBIDDEN.value(),
             null,
             null);
+    logProblem(problem.status(), problem.type().getValue(), " permission=" + denied.permission());
     return ResponseEntity.status(HttpStatus.FORBIDDEN)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(problem);
@@ -190,6 +192,32 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
         request);
   }
 
+  /**
+   * Logs the problem of every exception Spring's handlers and this advice's own pass through here:
+   * a 5xx as an error with its stack trace, and any other status as one line that names its status
+   * and type (docs/conventions/logging.md).
+   */
+  @Override
+  protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+      Exception exception,
+      @Nullable Object body,
+      HttpHeaders headers,
+      HttpStatusCode statusCode,
+      WebRequest request) {
+    if (statusCode.is5xxServerError()) {
+      log.error("Unexpected error, answered with a {}", statusCode.value(), exception);
+      return super.handleExceptionInternal(exception, body, headers, statusCode, request);
+    }
+
+    ResponseEntity<Object> answer =
+        super.handleExceptionInternal(exception, body, headers, statusCode, request);
+
+    if (answer != null && answer.getBody() instanceof ProblemDto problem) {
+      logProblem(problem.status(), problem.type(), "");
+    }
+    return answer;
+  }
+
   @Override
   protected ResponseEntity<Object> createResponseEntity(
       @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
@@ -224,8 +252,24 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             null,
             null,
             errors);
+    logProblem(
+        problem.status(),
+        problem.type().getValue(),
+        errors.stream()
+            .map(error -> error.field() + " " + error.code().getValue())
+            .collect(Collectors.joining(", ", " errors=[", "]")));
     return ResponseEntity.badRequest()
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(problem);
+  }
+
+  // The one line a 4xx problem leaves: its status, its type, and the codes, fields or permission
+  // its handler names. Never an exception's message, nor a value the client sent.
+  private static void logProblem(int status, @Nullable String type, String names) {
+    log.warn(
+        "Problem answered: status={} type={}{}",
+        status,
+        type == null ? "about:blank" : type,
+        names);
   }
 }
