@@ -7,7 +7,12 @@ import {
 	test,
 } from "./api";
 import { openSkippingRetryWaits } from "./retry-waits";
-import { oneOrder, salesAgent, serverError } from "./stubs";
+import {
+	oneOrder,
+	salesAgent,
+	serverError,
+	serverErrorRequestId,
+} from "./stubs";
 
 // The Orders page's failed state, reached each way a read fails in
 // src/shared/api/call-api.ts.
@@ -39,6 +44,21 @@ test("the orders page says the server found an error when the API answers with a
 	await page.goto("/orders");
 
 	await expect(alert).toHaveText(problemAlert);
+});
+
+test("the orders page shows the request's id beside its problem text", async ({
+	page,
+}) => {
+	await answer(page, "GET /api/me", salesAgent);
+	await answerProblem(page, "GET /api/orders", serverError);
+	const main = page.getByRole("main");
+
+	await page.goto("/orders");
+
+	await expect(
+		main.getByText(`Código do erro: ${serverErrorRequestId}`, { exact: true }),
+	).toBeVisible();
+	await expect(main).not.toContainText("urn:uuid:");
 });
 
 // A status the spec doesn't declare for the read, sent as a problem, words

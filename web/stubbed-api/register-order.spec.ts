@@ -16,6 +16,7 @@ import {
 	registeredPrescription,
 	salesAgent,
 	serverError,
+	serverErrorRequestId,
 } from "./stubs";
 
 // The Orders page's form, which registers the prescription the picked
@@ -371,6 +372,23 @@ for (const { request, fail, alert } of [
 		await expect(form(page).alert).toHaveText(alert);
 	});
 }
+
+test("the form shows the request's id beside its problem text", async ({
+	page,
+}) => {
+	await answerProblem(page, "POST /api/orders", serverError);
+	await page.goto("/orders");
+	await fillNames(page);
+
+	await form(page).register.click();
+
+	await expect(form(page).alert).toHaveText(problemAlert);
+	await expect(
+		page
+			.getByRole("form", { name: "Novo pedido" })
+			.getByText(`Código do erro: ${serverErrorRequestId}`, { exact: true }),
+	).toBeVisible();
+});
 
 test("the form resends the order alone after the order's request fails", async ({
 	page,

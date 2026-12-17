@@ -11,6 +11,7 @@ import {
 	noRole,
 	orderWithPrescription,
 	permissionDenied,
+	permissionDeniedRequestId,
 	salesAgent,
 	salesAgentWithout,
 	serverError,
@@ -154,6 +155,7 @@ test("the orders page says the user's role doesn't allow the orders when the API
 	await expect(page.getByRole("main").getByRole("alert")).toHaveText(
 		"Não foi possível carregar os pedidos: seu perfil não tem permissão para isso.",
 	);
+	await expect(page.getByText(permissionDeniedRequestId)).toHaveCount(0);
 });
 
 const permissionDeniedAlert =
@@ -173,6 +175,7 @@ test("the form says the user's role doesn't allow it when the API refuses the or
 	await form.getByRole("button", { name: "Registrar pedido" }).click();
 
 	await expect(form.getByRole("alert")).toHaveText(permissionDeniedAlert);
+	await expect(page.getByText(permissionDeniedRequestId)).toHaveCount(0);
 });
 
 test("the form says the user's role doesn't allow it when the API refuses the prescription", async ({
