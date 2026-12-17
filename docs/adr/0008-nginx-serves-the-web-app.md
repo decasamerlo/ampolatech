@@ -12,4 +12,4 @@ nginx does what a single-page app asks of its server with a few lines of config,
 
 - Two images to build and run instead of one. Compose builds both, and starts nginx once the backend is healthy.
 - The backend gets each browser request from nginx, with the `Host` the browser asked for, `X-Forwarded-For` and `X-Forwarded-Proto`. No setting of the backend's turns on Spring Boot's handling of forwarded headers.
-- What sits in front of nginx once deployed, TLS included, is #42's to decide.
+- Once deployed, Caddy sits in front of nginx and ends TLS, as [ADR 0016](0016-one-virtual-machine-behind-caddy.md) says.

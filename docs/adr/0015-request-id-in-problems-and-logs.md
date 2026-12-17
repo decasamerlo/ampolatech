@@ -13,7 +13,7 @@ When a request fails, finding it in the logs takes knowing which request it was 
 
 **The trigger to revisit where the id comes from**: a tracing server is adopted, or a second service handles part of a request. Micrometer Tracing's trace id is then weighed again, and so is the id's form in `instance`, since `urn:uuid:` takes a UUID.
 
-**The trigger to revisit how a line prints**: the app is deployed (#42) where a service collects its logs. JSON lines, `logging.structured.format.console=ecs`, are then weighed again.
+**The trigger to revisit how a line prints**: the app is deployed (#245) where a service collects its logs. JSON lines, `logging.structured.format.console=ecs`, are then weighed again.
 
 ## Considered options
 
