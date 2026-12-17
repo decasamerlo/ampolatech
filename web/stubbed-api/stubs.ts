@@ -90,6 +90,7 @@ export const orderWithPrescription = {
 export const serverError = {
 	title: "Internal Server Error",
 	status: 500,
+	instance: "urn:uuid:5f0c2a7e-3b9d-4e61-8a2f-7c4d1e9b6a30",
 } satisfies InternalServerErrorResponse;
 
 export const registeredOrder = {
@@ -111,6 +112,7 @@ export function refused(...errors: FieldError[]) {
 		type: "/problems/invalid-input",
 		title: "Bad Request",
 		status: 400,
+		instance: "urn:uuid:a3e8d1c6-0f4b-4b27-9e5a-2d6c8f1b7e94",
 		errors,
 	} satisfies BadRequestResponse;
 }
@@ -118,10 +120,12 @@ export function refused(...errors: FieldError[]) {
 export const contentTooLarge = {
 	title: "Content Too Large",
 	status: 413,
+	instance: "urn:uuid:c71b4e2d-9a0f-4d38-b6e1-5f2a8c3d9e07",
 } satisfies ContentTooLargeResponse;
 
 export const permissionDenied = {
 	type: "/problems/permission-denied",
 	title: "Forbidden",
 	status: 403,
+	instance: "urn:uuid:e2d9f4a1-7c3b-4f85-a0d6-9b1e3c5f7a28",
 } satisfies ForbiddenResponse;

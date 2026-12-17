@@ -51,7 +51,11 @@ test("the orders page says the server found an error when the API answers a 404 
 		route.fulfill({
 			status: 404,
 			contentType: "application/problem+json",
-			body: JSON.stringify({ title: "Not Found", status: 404 }),
+			body: JSON.stringify({
+				title: "Not Found",
+				status: 404,
+				instance: "urn:uuid:4d7a1c9e-2b6f-4e03-8f5d-1a9c7e3b5d62",
+			}),
 		}),
 	);
 	const alert = page.getByRole("main").getByRole("alert");

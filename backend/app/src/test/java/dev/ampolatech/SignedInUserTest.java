@@ -169,10 +169,10 @@ class SignedInUserTest extends HttpSeamTest {
         .expectStatus()
         .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
         .expectBody()
-        .json(
-            """
-            {"title": "Internal Server Error", "status": 500}
-            """,
-            JsonCompareMode.STRICT);
+        .consumeWith(
+            problem(
+                """
+                {"title": "Internal Server Error", "status": 500}
+                """));
   }
 }

@@ -27,14 +27,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.skyscreamer.jsonassert.JSONAssert;
-import org.skyscreamer.jsonassert.JSONCompareMode;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.convention.TestBean;
-import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 @DisplayName("POST /api/prescriptions")
@@ -291,12 +288,11 @@ class RegisterPrescriptionTest extends HttpSeamTest {
     assertThat(response.statusCode()).isEqualTo(400);
     assertThat(response.headers().firstValue("Content-Type"))
         .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    JSONAssert.assertEquals(
+    assertProblem(
         """
         {"title": "Bad Request", "status": 400}
         """,
-        response.body(),
-        JSONCompareMode.STRICT);
+        response.body());
     assertThat(prescriptionsOf(primavera)).isEmpty();
     assertThat(prescriptionsOf(horizonte)).isEmpty();
   }
@@ -318,12 +314,11 @@ class RegisterPrescriptionTest extends HttpSeamTest {
     assertThat(response.statusCode()).isEqualTo(400);
     assertThat(response.headers().firstValue("Content-Type"))
         .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    JSONAssert.assertEquals(
+    assertProblem(
         """
         {"title": "Bad Request", "status": 400}
         """,
-        response.body(),
-        JSONCompareMode.STRICT);
+        response.body());
     assertThat(prescriptionsOf(primavera)).isEmpty();
     assertThat(prescriptionsOf(horizonte)).isEmpty();
   }
@@ -344,11 +339,11 @@ class RegisterPrescriptionTest extends HttpSeamTest {
         .expectStatus()
         .isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
         .expectBody()
-        .json(
-            """
-            {"title": "Internal Server Error", "status": 500}
-            """,
-            JsonCompareMode.STRICT);
+        .consumeWith(
+            problem(
+                """
+                {"title": "Internal Server Error", "status": 500}
+                """));
     assertThat(prescriptionsOf(primavera)).isEmpty();
     assertThat(prescriptionsOf(horizonte)).isEmpty();
   }
@@ -421,17 +416,17 @@ class RegisterPrescriptionTest extends HttpSeamTest {
         .expectHeader()
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .expectBody()
-        .json(
-            """
-            {
-              "type": "/problems/invalid-input",
-              "title": "Bad Request",
-              "status": 400,
-              "errors": [{"field": "%s", "code": "%s"}]
-            }
-            """
-                .formatted(field, code),
-            JsonCompareMode.STRICT);
+        .consumeWith(
+            problem(
+                """
+                {
+                  "type": "/problems/invalid-input",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "errors": [{"field": "%s", "code": "%s"}]
+                }
+                """
+                    .formatted(field, code)));
   }
 
   private HttpResponse<String> sendUnvalidated(String contentType, byte[] body)

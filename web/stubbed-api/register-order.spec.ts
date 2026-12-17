@@ -310,7 +310,11 @@ for (const { request, fail, alert } of [
 				route.fulfill({
 					status: 400,
 					contentType: "application/problem+json",
-					body: JSON.stringify({ title: "Bad Request", status: 400 }),
+					body: JSON.stringify({
+						title: "Bad Request",
+						status: 400,
+						instance: "urn:uuid:9b2e6f1a-4c8d-4a75-b3e0-6d1f9a2c4e87",
+					}),
 				}),
 			),
 		alert: problemAlert,

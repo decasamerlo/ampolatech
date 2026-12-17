@@ -308,7 +308,7 @@ components:
     # response validator rejects a valid body composed with allOf on 3.1.
     Problem:
       type: object
-      required: [title, status]
+      required: [title, status, instance]
       properties:
         type:
           description: >-
@@ -328,7 +328,7 @@ components:
     # pinned and the entries that say which field broke which rule.
     InvalidInputProblem:
       type: object
-      required: [type, title, status, errors]
+      required: [type, title, status, instance, errors]
       properties:
         type:
           description: A URI reference that identifies the problem type.
@@ -353,7 +353,7 @@ components:
     # members, with the type pinned and the code that names what is missing.
     NotFoundProblem:
       type: object
-      required: [type, title, status, code]
+      required: [type, title, status, instance, code]
       properties:
         type:
           description: A URI reference that identifies the problem type.
@@ -380,7 +380,7 @@ components:
     # 0014): Problem's five members, with the type pinned, and no code.
     PermissionDeniedProblem:
       type: object
-      required: [type, title, status]
+      required: [type, title, status, instance]
       properties:
         type:
           description: A URI reference that identifies the problem type.
@@ -409,7 +409,10 @@ components:
       description: A human-readable explanation specific to this occurrence of the problem.
       type: string
     ProblemInstance:
-      description: A URI reference that identifies this occurrence of the problem.
+      description: >-
+        A URI reference that identifies this occurrence of the problem:
+        urn:uuid: followed by the request's id, which the server's log lines
+        carry too, so a person can report it and the request be found.
       type: string
       format: uri-reference
     FieldError:

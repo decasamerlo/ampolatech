@@ -11,7 +11,7 @@ The API answers an error with RFC 9457 problem details ([ADR 0006](0006-openapi-
 - **Spring's refusals of a request's form keep Spring's status and problem**: 413 for an upload over the container's limit, 415 for a body whose media type the operation doesn't take, and 400, with no entry, for an unreadable body, a JSON type Jackson can't read or a value outside an enum.
 - **A missing required part or parameter answers an entry**, `REQUIRED` for its field, as a missing JSON property does. This departs from Spring's default, Spring's own 400 with no entry, whose English `detail` names the part. The spec states a part's or a parameter's presence as it states a property's, so a client gets one refusal for one rule however the request carries the field, and a form shows its message beside the field the entry names.
 - **The web app builds what a person reads, in Portuguese, from the `type` and the codes**, never from a body's `title` or `detail`. It knows the codes through the TypeScript types Orval writes from the spec's `enum`s. Spring's problems keep Spring's `title` and `detail`, a problem the application raises carries no `detail`, and no body carries an exception's message, which can name a stored record's id.
-- **No body sets `instance`** until #43 decides which member carries a request's id.
+- **Every body sets `instance`** to the request's id, `urn:uuid:` followed by a UUID, which the request's log lines carry too ([ADR 0015](0015-request-id-in-problems-and-logs.md)).
 - **`core` raises three categories**, a refused input, a not-found and a refused permission, which [ADR 0014](0014-roles-grant-permissions-in-code.md) adds. A conflict and a refusal by a rule each wait for their first case.
 
 ## Considered options

@@ -221,7 +221,7 @@ class RegisterOrderTest extends HttpSeamTest {
     HttpResponse<String> response = postPastTheRequestCheck("/api/orders", body);
 
     assertThat(response.statusCode()).isEqualTo(400);
-    JSONAssert.assertEquals(
+    assertProblem(
         """
         {
           "type": "/problems/invalid-input",
@@ -231,8 +231,7 @@ class RegisterOrderTest extends HttpSeamTest {
         }
         """
             .formatted(errors),
-        response.body(),
-        JSONCompareMode.STRICT);
+        response.body());
     expectNoOrdersFor(salesAgent, carlos);
   }
 
@@ -331,12 +330,11 @@ class RegisterOrderTest extends HttpSeamTest {
     assertThat(response.statusCode()).isEqualTo(400);
     assertThat(response.headers().firstValue("Content-Type"))
         .contains(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-    JSONAssert.assertEquals(
+    assertProblem(
         """
         {"title": "Bad Request", "status": 400, "detail": "Failed to read request"}
         """,
-        response.body(),
-        JSONCompareMode.STRICT);
+        response.body());
     expectNoOrdersFor(salesAgent, carlos);
   }
 
@@ -395,7 +393,7 @@ class RegisterOrderTest extends HttpSeamTest {
             """);
 
     assertThat(response.statusCode()).isEqualTo(400);
-    JSONAssert.assertEquals(
+    assertProblem(
         """
         {
           "type": "/problems/invalid-input",
@@ -404,8 +402,7 @@ class RegisterOrderTest extends HttpSeamTest {
           "errors": [{"field": "patientName", "code": "REQUIRED"}]
         }
         """,
-        response.body(),
-        JSONCompareMode.STRICT);
+        response.body());
     expectNoOrdersFor(salesAgent, carlos);
   }
 
@@ -453,16 +450,16 @@ class RegisterOrderTest extends HttpSeamTest {
         .expectHeader()
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .expectBody()
-        .json(
-            """
-            {
-              "type": "/problems/invalid-input",
-              "title": "Bad Request",
-              "status": 400,
-              "errors": [{"field": "%s", "code": "%s"}]
-            }
-            """
-                .formatted(field, code),
-            JsonCompareMode.STRICT);
+        .consumeWith(
+            problem(
+                """
+                {
+                  "type": "/problems/invalid-input",
+                  "title": "Bad Request",
+                  "status": 400,
+                  "errors": [{"field": "%s", "code": "%s"}]
+                }
+                """
+                    .formatted(field, code)));
   }
 }

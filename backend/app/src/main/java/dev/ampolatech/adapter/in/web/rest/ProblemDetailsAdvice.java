@@ -14,6 +14,7 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -27,6 +28,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
@@ -61,9 +63,9 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
   }
 
   @ExceptionHandler(InvalidInputException.class)
-  ResponseEntity<Object> handleInvalidInput(InvalidInputException refused) {
+  ResponseEntity<Object> handleInvalidInput(InvalidInputException refused, WebRequest request) {
     return invalidInput(
-        List.of(new FieldErrorDto(refused.field(), fieldErrorCode(refused.code()))));
+        List.of(new FieldErrorDto(refused.field(), fieldErrorCode(refused.code()))), request);
   }
 
   // Each constant written out rather than read with FieldErrorCodeDto.valueOf, so a code the domain
@@ -80,16 +82,16 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     };
   }
 
-  // A problem the application raises carries no detail and no instance (ADR 0013).
+  // A problem the application raises carries no detail (ADR 0013).
   @ExceptionHandler(NotFoundException.class)
-  ResponseEntity<Object> handleNotFound(NotFoundException notFound) {
+  ResponseEntity<Object> handleNotFound(NotFoundException notFound, WebRequest request) {
     var problem =
         new NotFoundProblemDto(
             NotFoundProblemDto.TypeEnum._PROBLEMS_NOT_FOUND,
             HttpStatus.NOT_FOUND.getReasonPhrase(),
             HttpStatus.NOT_FOUND.value(),
             null,
-            null,
+            instance(request),
             notFoundCode(notFound.code()));
     logProblem(problem.status(), problem.type().getValue(), " code=" + problem.code().getValue());
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -106,17 +108,18 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     };
   }
 
-  // A problem the application raises carries no detail and no instance (ADR 0013), and this one's
+  // A problem the application raises carries no detail (ADR 0013), and this one's
   // body names no permission (ADR 0014): its log line alone names the permission refused.
   @ExceptionHandler(PermissionDeniedException.class)
-  ResponseEntity<Object> handlePermissionDenied(PermissionDeniedException denied) {
+  ResponseEntity<Object> handlePermissionDenied(
+      PermissionDeniedException denied, WebRequest request) {
     var problem =
         new PermissionDeniedProblemDto(
             PermissionDeniedProblemDto.TypeEnum._PROBLEMS_PERMISSION_DENIED,
             HttpStatus.FORBIDDEN.getReasonPhrase(),
             HttpStatus.FORBIDDEN.value(),
             null,
-            null);
+            instance(request));
     logProblem(problem.status(), problem.type().getValue(), " permission=" + denied.permission());
     return ResponseEntity.status(HttpStatus.FORBIDDEN)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
@@ -134,7 +137,8 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request) {
     return invalidInput(
-        List.of(new FieldErrorDto(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED)));
+        List.of(new FieldErrorDto(exception.getRequestPartName(), FieldErrorCodeDto.REQUIRED)),
+        request);
   }
 
   /**
@@ -162,7 +166,8 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             .map(FieldError::getField)
             .sorted(Comparator.comparingInt(properties::indexOf))
             .map(field -> new FieldErrorDto(field, FieldErrorCodeDto.REQUIRED))
-            .toList());
+            .toList(),
+        request);
   }
 
   // The generated body is a record whose components follow the spec's properties, so the entries
@@ -231,7 +236,7 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
             problemDetail.getTitle(),
             problemDetail.getStatus(),
             problemDetail.getDetail(),
-            uriReference(problemDetail.getInstance()));
+            instance(request));
     return ResponseEntity.status(statusCode)
         .headers(headers)
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
@@ -242,15 +247,16 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     return uri == null ? null : uri.toString();
   }
 
-  // A problem the application raises carries no detail and no instance (ADR 0013).
-  private static ResponseEntity<Object> invalidInput(List<FieldErrorDto> errors) {
+  // A problem the application raises carries no detail (ADR 0013).
+  private static ResponseEntity<Object> invalidInput(
+      List<FieldErrorDto> errors, WebRequest request) {
     var problem =
         new InvalidInputProblemDto(
             InvalidInputProblemDto.TypeEnum._PROBLEMS_INVALID_INPUT,
             HttpStatus.BAD_REQUEST.getReasonPhrase(),
             HttpStatus.BAD_REQUEST.value(),
             null,
-            null,
+            instance(request),
             errors);
     logProblem(
         problem.status(),
@@ -261,6 +267,17 @@ class ProblemDetailsAdvice extends ResponseEntityExceptionHandler {
     return ResponseEntity.badRequest()
         .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(problem);
+  }
+
+  // The request's id, as the URI every problem body carries in instance (ADR 0015).
+  // RequestCorrelationFilter runs first in the chain, so every request the advice answers has one.
+  private static String instance(WebRequest request) {
+    if (!(request.getAttribute(
+            RequestCorrelationFilter.REQUEST_ID_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST)
+        instanceof UUID requestId)) {
+      throw new IllegalStateException("The request has no id: RequestCorrelationFilter didn't run");
+    }
+    return "urn:uuid:" + requestId;
   }
 
   // The one line a 4xx problem leaves: its status, its type, and the codes, fields or permission
