@@ -165,6 +165,15 @@ jobs:
           commits=$(git rev-list HEAD^1..HEAD^2)
           # shellcheck disable=SC2086 # one word per commit
           scripts/check-commits.sh $commits
+      # Against origin/main, which the whole history's checkout holds: a
+      # changeset a lower layer of a stack adds is free to change until it
+      # merges.
+      - name: Check that the pull request's commits leave main's changesets alone
+        if: github.event_name == 'pull_request'
+        run: |
+          commits=$(git rev-list HEAD^1..HEAD^2)
+          # shellcheck disable=SC2086 # one word per commit
+          scripts/check-changesets.sh $commits
       # Each check below runs whatever the checks before it found, once the
       # tools are set up, so a red run names every check that fails.
       - name: Check that the only .gitignore is the root one

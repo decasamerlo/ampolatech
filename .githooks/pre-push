@@ -42,6 +42,7 @@ take_script() { # branch commit script
 }
 
 breached=0
+changesets_breached=0
 seen=""
 for ref in $pushed; do
   branch=${ref%:*}
@@ -60,10 +61,23 @@ for ref in $pushed; do
       echo "pre-push: scripts/check-commits.sh stopped with exit $checked, above, before it checked the message of $branch's commit $(git rev-parse --short "$commit")" >&2
       exit 1
     fi
+    take_script "$branch" "$commit" check-changesets.sh
+    checked=0
+    "$work/taken/$commit/scripts/check-changesets.sh" "$commit" || checked=$?
+    if [ "$checked" -eq 1 ]; then
+      changesets_breached=1
+    elif [ "$checked" -ne 0 ]; then
+      echo "pre-push: scripts/check-changesets.sh stopped with exit $checked, above, before it checked $branch's commit $(git rev-parse --short "$commit")" >&2
+      exit 1
+    fi
   done
 done
 if [ "$breached" -eq 1 ]; then
   echo "pre-push: the commit messages above break docs/conventions/git.md; amend them" >&2
+  exit 1
+fi
+if [ "$changesets_breached" -eq 1 ]; then
+  echo "pre-push: the commits above change changesets main holds; amend them" >&2
   exit 1
 fi
 

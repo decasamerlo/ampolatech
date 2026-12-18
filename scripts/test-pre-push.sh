@@ -246,6 +246,40 @@ commit_probe
 branch unchecked
 echo probe >probe.txt
 commit_probe
+# A changeset main holds, edited by a comment alone, moved and deleted,
+# and edited with the line that lets a rewrite through, in a paragraph of
+# its own and inside the trailers'.
+changeset=backend/app/src/main/resources/db/postgresql/changelog/001-create-pharmacy.sql
+branch changeset-edited
+echo '-- probe' >>"$changeset"
+commit_probe
+branch changeset-moved
+git mv "$changeset" "${changeset%/*}/001-moved.sql"
+commit_probe
+branch changeset-deleted
+git rm -q "$changeset"
+commit_probe
+branch changeset-rewritten
+echo '-- probe' >>"$changeset"
+git add -A
+git commit -q -m "chore: probe" -m "Rewrites-Changesets: a probe" -m "Refs: #1"
+branch changeset-rewritten-in-trailers
+echo '-- probe' >>"$changeset"
+git add -A
+git commit -q -m "chore: probe" -m "Rewrites-Changesets: a probe
+Refs: #1"
+# A changeset main doesn't hold, added and then edited.
+branch changeset-new
+echo 'SELECT 1;' >"${changeset%/*}/999-probe.sql"
+commit_probe
+echo '-- probe' >>"${changeset%/*}/999-probe.sql"
+commit_probe
+branch check-changesets-double
+printf '#!/bin/sh\necho "check-changesets double: given $*"\n' >scripts/check-changesets.sh
+commit_probe
+branch check-changesets-missing
+git rm -q scripts/check-changesets.sh
+commit_probe
 git switch -q main
 
 zero=0000000000000000000000000000000000000000
@@ -311,6 +345,14 @@ expect "each new commit's message is checked by that commit's scripts/check-comm
 expect "a branch without scripts/check-commits.sh is refused, the rebase and the push from the layer's checkout named" 1 '*check-commits-missing*has no scripts/check-commits.sh*rebase the branch onto main*from a checkout of that layer*' "$(push check-commits-missing)"
 expect "a branch's own scripts/check-gitignore.sh checks its commit" 0 "*check-gitignore double: given $(git rev-parse refs/heads/check-gitignore-double)*" "$(push check-gitignore-double)"
 expect "a branch without scripts/check-gitignore.sh is refused, the rebase and the push from the layer's checkout named" 1 '*check-gitignore-missing*has no scripts/check-gitignore.sh*rebase the branch onto main*from a checkout of that layer*' "$(push check-gitignore-missing)"
+expect "a changeset main holds, edited by a comment alone, is refused" 1 '*: edits backend/*/001-create-pharmacy.sql, a changeset main holds*change changesets main holds*' "$(push changeset-edited)"
+expect "a changeset main holds, moved, is refused as deleted" 1 '*: deletes backend/*/001-create-pharmacy.sql, a changeset main holds*change changesets main holds*' "$(push changeset-moved)"
+expect "a changeset main holds, deleted, is refused" 1 '*: deletes backend/*/001-create-pharmacy.sql, a changeset main holds*change changesets main holds*' "$(push changeset-deleted)"
+expect "a changeset main holds, edited with Rewrites-Changesets: in a paragraph of its own, passes" 0 '*' "$(push changeset-rewritten)"
+expect "Rewrites-Changesets: inside the trailers' paragraph is refused by the message check" 1 '*trailers: no Refs: #N*commit messages above break*' "$(push changeset-rewritten-in-trailers)"
+expect "a changeset main doesn't hold, added and then edited, passes" 0 '*' "$(push changeset-new)"
+expect "a branch's own scripts/check-changesets.sh checks its commit" 0 "*check-changesets double: given $(git rev-parse refs/heads/check-changesets-double)*" "$(push check-changesets-double)"
+expect "a branch without scripts/check-changesets.sh is refused, the rebase and the push from the layer's checkout named" 1 '*check-changesets-missing*has no scripts/check-changesets.sh*rebase the branch onto main*from a checkout of that layer*' "$(push check-changesets-missing)"
 expect "a branch the test fails is refused" 1 '*fails the cases above*' "$(push test-failing)"
 expect "a branch the test can't run on is refused as not tested" 1 '*did not test*' "$(push test-unrun)"
 expect "a push that deletes a branch passes" 0 '' "(delete) $zero refs/heads/gone $(git rev-parse main)"
