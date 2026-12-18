@@ -1,6 +1,7 @@
-# The URL and both passwords come from the environment: SPRING_DATASOURCE_URL,
-# SPRING_DATASOURCE_PASSWORD and SPRING_LIQUIBASE_PASSWORD. The local profile
-# sets them in application-local.yml.
+# The URL and both passwords come from outside this file: spring.datasource.url,
+# spring.datasource.password and spring.liquibase.password. The local profile
+# sets all three in application-local.yml; the demo profile takes the URL from
+# SPRING_DATASOURCE_URL and the passwords from files (application-demo.yml).
 spring:
   application:
     name: ampolatech

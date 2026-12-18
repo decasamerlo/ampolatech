@@ -1,10 +1,11 @@
 --liquibase formatted sql
 
---changeset decasamerlo:local-001-seed-demo-pharmacy
+--changeset decasamerlo:demo-001-seed-demo-pharmacy
 -- A demo pharmacy and its user, whom the demo sign-in signs everyone in as.
--- Their ids and the user's roles are the demo sign-in's, which
--- application-local.yml passes in as changelog parameters. The roles come
--- comma-separated, a row each, trimmed as Spring trims each role it binds.
+-- Their ids and the user's roles are the demo sign-in's, which the local and
+-- demo profiles, the two that run this seed, pass in as changelog parameters.
+-- The roles come comma-separated, a row each, trimmed as Spring trims each
+-- role it binds.
 -- No user wrote either row, so their audit trails name no user.
 INSERT INTO pharmacy (id, name, created_at, updated_at)
 VALUES ('${demo-pharmacy-id}', 'Farmácia Exemplo', now(), now());
