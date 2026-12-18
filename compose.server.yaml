@@ -1,0 +1,134 @@
+# The whole app on a server: the images the publish workflow pushed, the
+# demo profile, and the three database passwords as files kept only on the
+# server (ADR 0016).
+#
+# It stands alone, never as an override of compose.yaml, which builds the
+# images, publishes three ports and gives PostgreSQL its password as a
+# variable, a setting the image refuses beside POSTGRES_PASSWORD_FILE.
+# Every command names it: docker compose -f compose.server.yaml.
+
+# One project whatever the clone's folder is called, so its containers and
+# its volume keep their names across deploys.
+name: ampolatech
+
+services:
+  postgres:
+    image: postgres:18.6
+    pull_policy: missing
+    restart: unless-stopped
+    logging:
+      driver: journald
+    # Set explicitly rather than left to the image's defaults, so the
+    # database's share of a 2 GB server is known beside the backend's heap:
+    # shared_buffers for the cache it holds, work_mem and
+    # maintenance_work_mem for each query's sorts and each index build or
+    # vacuum, and max_connections over the backend's pool of 10, Liquibase's
+    # connection and a few for a person and pg_dump.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=20
+    environment:
+      POSTGRES_DB: ampolatech
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres-password
+      # The roles backend/postgres/initdb creates, their passwords read by
+      # its 00-read-role-passwords.sh.
+      AMPOLATECH_OWNER_PASSWORD_FILE: /run/secrets/ampolatech-owner-password
+      AMPOLATECH_APP_PASSWORD_FILE: /run/secrets/ampolatech-app-password
+    secrets:
+      - postgres-password
+      - ampolatech-owner-password
+      - ampolatech-app-password
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./backend/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP, which PostgreSQL opens only once the init scripts are done,
+      # and with both roles there: a first start that failed inside the init
+      # starts again with "Skipping initialization" and no roles, which
+      # pg_isready alone reports healthy.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          pg_isready --host=127.0.0.1 --username=postgres --dbname=ampolatech
+          && [ "$$(psql --no-psqlrc --host=127.0.0.1 --username=postgres
+          --dbname=ampolatech --tuples-only --no-align --command="SELECT count(*)
+          FROM pg_roles WHERE rolname IN ('ampolatech_owner', 'ampolatech_app')")" = 2 ]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: ghcr.io/decasamerlo/ampolatech-backend:${AMPOLATECH_IMAGE_TAG:?set it to the version or commit SHA whose images run}
+    pull_policy: missing
+    restart: unless-stopped
+    logging:
+      driver: journald
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ampolatech
+      # The JVM reads this variable before the app starts; a heap flag in a
+      # command: would land after -jar, as an argument of the app. With 768 MB,
+      # three requests of four 10 MB files each, the most files the domain
+      # takes, all registered at once on a 1600 MiB stand-in for a 2 GB
+      # server.
+      JAVA_TOOL_OPTIONS: -Xmx768m
+    # Each in /run/secrets/ under the property it sets, which the demo
+    # profile's configtree: import reads (application-demo.yml).
+    secrets:
+      - source: ampolatech-app-password
+        target: spring.datasource.password
+      - source: ampolatech-owner-password
+        target: spring.liquibase.password
+    healthcheck:
+      # The runtime image has bash but neither curl nor wget. A connection
+      # means ready: the app opens its port only after Liquibase has run.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/decasamerlo/ampolatech-web:${AMPOLATECH_IMAGE_TAG:?set it to the version or commit SHA whose images run}
+    pull_policy: missing
+    restart: unless-stopped
+    logging:
+      driver: journald
+    # The only published port, on the server's loopback alone, reached
+    # through an SSH tunnel: the demo sign-in signs in whoever connects.
+    ports:
+      - "127.0.0.1:8080:80"
+    healthcheck:
+      # A path nginx answers without an access line (web/nginx.conf).
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    depends_on:
+      backend:
+        condition: service_healthy
+
+# Generated on the server when it is set up and kept only there, each owned
+# by uid 999 at mode 400: PostgreSQL's image and the backend's both run as
+# 999, and Compose ignores uid, gid and mode on a secret read from a file.
+secrets:
+  postgres-password:
+    file: /etc/ampolatech/secrets/postgres-password
+  ampolatech-owner-password:
+    file: /etc/ampolatech/secrets/ampolatech-owner-password
+  ampolatech-app-password:
+    file: /etc/ampolatech/secrets/ampolatech-app-password
+
+volumes:
+  postgres-data:
