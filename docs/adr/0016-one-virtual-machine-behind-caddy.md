@@ -32,7 +32,7 @@
   - the backend reads both through `spring.config.import=configtree:`, from files named `spring.datasource.password` and `spring.liquibase.password`;
   - the postgres image reads the superuser's from `POSTGRES_PASSWORD_FILE`;
   - the two roles' passwords take one more init file, not executable, so the entrypoint sources it before `create-roles.sh`. It calls the entrypoint's `file_env` for `AMPOLATECH_OWNER_PASSWORD` and `AMPOLATECH_APP_PASSWORD`.
-- **The files belong to uid 999, at mode 400**, since both containers run as uid 999, and Compose ignores `uid`, `gid` and `mode` on a secret that comes from a file. `backend/Dockerfile` leaves the number to `useradd --system`, which gives 999 today; #245 writes 999 there. The server needs no user with that number, since Linux compares the number alone, but no other account may hold it: Ubuntu 24.04 and 26.04 leave it free, where Oracle Linux 9 and 10 and Amazon Linux 2023 give it to a system service.
+- **The files belong to uid 999, at mode 400**, since both containers run as uid 999, and Compose ignores `uid`, `gid` and `mode` on a secret that comes from a file. `backend/Dockerfile` writes the number out, rather than leaving it to `useradd --system`. The server needs no user with that number, since Linux compares the number alone, but no other account may hold it: Ubuntu 24.04 and 26.04 leave it free, where Oracle Linux 9 and 10 and Amazon Linux 2023 give it to a system service.
 
 **A known limit**: the app runs Liquibase at its start, so its process holds the owner's password beside its own. Migrations in a container of their own are #247, `deferred`, revisited before the first pharmacy's real data goes in.
 

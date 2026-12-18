@@ -13,7 +13,12 @@ RUN --mount=type=cache,target=/root/.gradle \
     ./gradlew --no-daemon :app:bootJar
 
 FROM eclipse-temurin:25.0.4.1_1-jre
-RUN groupadd --system ampolatech && useradd --system --gid ampolatech ampolatech
+# uid and gid 999, written out: useradd --system takes the highest free
+# number below 1000, which another account in the base image would change.
+# A server hands the backend its password files owned by 999 at mode 400,
+# the uid PostgreSQL's image runs as, so both containers read them.
+RUN groupadd --system --gid 999 ampolatech \
+    && useradd --system --uid 999 --gid ampolatech ampolatech
 COPY --from=build /workspace/backend/app/build/libs/ampolatech.jar /opt/ampolatech/ampolatech.jar
 USER ampolatech
 EXPOSE 8080
