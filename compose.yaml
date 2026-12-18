@@ -75,7 +75,8 @@ services:
     ports:
       - "127.0.0.1:${AMPOLATECH_WEB_PORT:-8081}:80"
     healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1/"]
+      # A path nginx answers without an access line (web/nginx.conf).
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1/healthz"]
       interval: 2s
       timeout: 5s
       retries: 30
