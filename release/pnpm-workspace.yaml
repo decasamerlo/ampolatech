@@ -1,0 +1,10 @@
+# pnpm's settings, as web/pnpm-workspace.yaml sets them.
+
+# 7 days, the age #2 sets for a dependency update. Written out, since
+# pnpm's default differs between majors; set here, a version younger than
+# that fails the install instead of being skipped.
+minimumReleaseAge: 10080
+
+# package.json names the exact version the lockfile resolves, as `pnpm add`
+# writes it with this set.
+savePrefix: ""

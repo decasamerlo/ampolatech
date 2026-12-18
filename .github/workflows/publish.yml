@@ -1,0 +1,139 @@
+# Publishes the backend's and the web app's images to GHCR on each push to
+# main, for the server's architecture, and releases a version when the
+# commits since the last one raise it (release/.release-it.yaml). A server
+# runs these images rather than building its own (ADR 0016).
+#
+# Each action is pinned by its commit SHA, as in ci.yml, with its version in
+# the comment beside it.
+name: Publish
+
+# No pull_request trigger: only code on main is published, so a pull
+# request's code never runs beside a token that writes.
+on:
+  push:
+    branches: [main]
+
+# Each job is given what it needs, and no more (ADR 0010).
+permissions: {}
+
+jobs:
+  # Every push's images, under its commit's full SHA. No concurrency group:
+  # GitHub keeps one pending run per group and cancels the one before, so a
+  # group would leave some commits without images.
+  images:
+    # A native Arm runner, for the server's architecture (ADR 0016): on
+    # x86-64 with no emulator installed, the build of an arm64 image fails.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The source label links each package to this repository.
+      - name: Build and push the backend's image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: backend/Dockerfile
+          platforms: linux/arm64
+          push: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/decasamerlo/ampolatech
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ghcr.io/decasamerlo/ampolatech-backend:${{ github.sha }}
+      - name: Build and push the web app's image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: web/Dockerfile
+          platforms: linux/arm64
+          push: true
+          labels: |
+            org.opencontainers.image.source=https://github.com/decasamerlo/ampolatech
+            org.opencontainers.image.revision=${{ github.sha }}
+          tags: ghcr.io/decasamerlo/ampolatech-web:${{ github.sha }}
+
+  # After the images, so a version never names images that are missing. One
+  # at a time, so two releases never compute the same version from the same
+  # tags. A run GitHub cancels while it waits loses nothing: the next one
+  # counts every commit since the last tag, the cancelled run's included.
+  release:
+    needs: images
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    concurrency:
+      group: ${{ github.workflow }}-release
+      cancel-in-progress: false
+    # packages: write to give this commit's images the version's tag, and
+    # contents: write to push the git tag and make the GitHub release.
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # release-it pushes the tag with git, through the credentials the
+          # checkout leaves; no other job's token writes the repository.
+          persist-credentials: true
+          # The tags and the commits since the last one, which the version
+          # is computed from.
+          fetch-depth: 0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/mise/downloads-cas
+          key: mise-downloads-${{ runner.os }}-${{ hashFiles('mise.lock') }}
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        with:
+          version: 2026.11.5
+          install_args: --locked
+          cache: false
+      - run: pnpm install --frozen-lockfile
+        working-directory: release
+      # Empty when the commits since the last tag raise no version.
+      - id: next
+        working-directory: release
+        run: |
+          version=$(pnpm exec release-it --ci --release-version)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Next version: ${version:-none}"
+      - if: steps.next.outputs.version != ''
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.next.outputs.version != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # The version's tag on the images this commit already has, copied in
+      # the registry rather than built again.
+      - name: Tag both images with the version
+        if: steps.next.outputs.version != ''
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          for image in ampolatech-backend ampolatech-web; do
+            docker buildx imagetools create \
+              --tag "ghcr.io/decasamerlo/$image:v$VERSION" \
+              "ghcr.io/decasamerlo/$image:$GITHUB_SHA"
+          done
+      # The version given explicitly, so the tag and the GitHub release name
+      # what the images carry.
+      - name: Tag the version and release it on GitHub
+        if: steps.next.outputs.version != ''
+        working-directory: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pnpm exec release-it --ci "$VERSION"
