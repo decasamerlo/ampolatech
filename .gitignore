@@ -53,3 +53,7 @@ CLAUDE.local.md
 /web/playwright-report/
 /web/stubbed-api-results/
 /web/stubbed-api-report/
+
+# A server's image tag, which compose.server.yaml reads from .env in the
+# clone (docs/runbooks/server.md).
+/.env

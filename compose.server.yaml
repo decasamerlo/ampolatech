@@ -1,6 +1,6 @@
 # The whole app on a server: the images the publish workflow pushed, the
 # demo profile, and the three database passwords as files kept only on the
-# server (ADR 0016).
+# server (ADR 0016). docs/runbooks/server.md says how to run it.
 #
 # It stands alone, never as an override of compose.yaml, which builds the
 # images, publishes three ports and gives PostgreSQL its password as a

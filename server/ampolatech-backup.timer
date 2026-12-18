@@ -1,0 +1,12 @@
+# Starts ampolatech-backup.service each night. Installed and enabled as
+# docs/runbooks/server.md says.
+[Unit]
+Description=Dump AmpolaTech's database each night
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Sao_Paulo
+# A night the server was off is dumped once it starts again.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
