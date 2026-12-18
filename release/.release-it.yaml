@@ -1,0 +1,45 @@
+# How .github/workflows/publish.yml versions the repository: one version for
+# the whole of it, from the types of the commits since the last tag, written
+# as a git tag and a GitHub release.
+
+git:
+  # main takes changes only through a pull request, so a release commit
+  # would be refused there. The version lives in the tag alone.
+  commit: false
+  tag: true
+  tagName: v${version}
+  tagAnnotation: v${version}
+  # The tags alone: the release job checks out the commit its run is for,
+  # and main may have moved on since, so a push of the branch would be
+  # refused as behind.
+  push: true
+  pushArgs: [--tags]
+  pushRepo: origin
+  requireBranch: main
+  requireCleanWorkingDir: true
+  # A push whose commits raise no version releases nothing, and isn't an
+  # error.
+  requireCommits: true
+  requireCommitsFail: false
+
+github:
+  release: true
+  releaseName: v${version}
+
+# No package is published, and no package.json carries the version: the
+# latest version is read from the tags.
+npm: false
+
+plugins:
+  "@release-it/conventional-changelog":
+    preset:
+      name: conventionalcommits
+      # feat raises the minor, fix and build the patch, docs and chore
+      # nothing (docs/conventions/git.md lists the types). The preset's own
+      # list raises nothing for build, which changes what the images hold.
+      types:
+        - { type: feat, section: Features, effect: bump }
+        - { type: fix, section: Fixes, effect: bump }
+        - { type: build, section: Build, effect: bump }
+        - { type: docs, effect: hidden }
+        - { type: chore, effect: hidden }

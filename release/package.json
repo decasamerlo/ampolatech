@@ -1,0 +1,9 @@
+{
+	"name": "ampolatech-release",
+	"private": true,
+	"description": "release-it and its conventional-changelog plugin, which .github/workflows/publish.yml runs to version the repository.",
+	"devDependencies": {
+		"@release-it/conventional-changelog": "12.0.2",
+		"release-it": "21.2.0"
+	}
+}
