@@ -9,8 +9,9 @@
 #   table by table, granted by the migration that creates each table.
 #
 # The official postgres image runs it from /docker-entrypoint-initdb.d. Its two
-# passwords come from the container's environment, AMPOLATECH_OWNER_PASSWORD
-# and AMPOLATECH_APP_PASSWORD.
+# passwords come from AMPOLATECH_OWNER_PASSWORD and AMPOLATECH_APP_PASSWORD,
+# which 00-read-role-passwords.sh reads first, from the environment or from
+# files.
 set -euo pipefail
 
 psql --no-psqlrc --set ON_ERROR_STOP=1 \

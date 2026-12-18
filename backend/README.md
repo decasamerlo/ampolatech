@@ -49,4 +49,4 @@ An editor formats the way the build checks when it runs google-java-format's com
 
 ## Database roles
 
-`postgres/initdb/create-roles.sh` creates the owner role, which Liquibase connects as, and the runtime role the app connects as, the first time PostgreSQL starts on an empty volume ([ADR 0003](../docs/adr/0003-one-instance-for-all-pharmacies.md)). Its header says what each may do. Docker Compose mounts the script, and the tests copy it into their container, so both run against the same roles.
+`postgres/initdb/create-roles.sh` creates the owner role, which Liquibase connects as, and the runtime role the app connects as, the first time PostgreSQL starts on an empty volume ([ADR 0003](../docs/adr/0003-one-instance-for-all-pharmacies.md)). Its header says what each may do. Docker Compose mounts the whole folder, and the tests copy the script into their container, so both run against the same roles. Before it, `postgres/initdb/00-read-role-passwords.sh` reads the two roles' passwords, each from its variable or from the file its `_FILE` variable names, and stops the first start when one is empty; the tests set the variables themselves.
