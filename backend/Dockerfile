@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # Built from the repository root, since the build generates the web adapter
 # from api/openapi.yaml. Dockerfile.dockerignore sends only api/ and backend/.
