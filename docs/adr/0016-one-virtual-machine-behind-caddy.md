@@ -42,9 +42,9 @@
 
 ## The demo sign-in on the server
 
-[ADR 0004](0004-google-sign-in.md) runs the demo sign-in under the local profile alone, and #2's story 26 has it refuse any other "so that it can never reach a deployed environment". Until the Google sign-in exists, this ADR makes an exception, in two steps:
+[ADR 0004](0004-google-sign-in.md) ran the demo sign-in under the local profile alone, and #2's story 26 has it refuse any other "so that it can never reach a deployed environment". Until the Google sign-in exists, this ADR makes an exception, in two steps:
 
-1. **The author alone.** The server runs the demo sign-in with demo data, published on `127.0.0.1` and reached only through an SSH tunnel. It runs a profile of its own, `demo`: with no password files, `demo` refuses to start, where `local` would try the repository's own passwords. #245 adds the profile, changes `DemoSignInGuard` and its test to accept `demo` alone as it accepts `local` alone, and amends ADR 0004's line on the local profile.
+1. **The author alone.** The server runs the demo sign-in with demo data, published on `127.0.0.1` and reached only through an SSH tunnel. It runs a profile of its own, `demo`: with no password files, `demo` refuses to start, where `local` would try the repository's own passwords. `DemoSignInGuard` accepts `demo` alone as it accepts `local` alone, and refuses either beside another profile.
 2. **Then the pharmacy**, in #246. The app is reached at a public address, behind one shared password, long and generated, that the browser asks for. The staff use invented names. The database is wiped, `docker compose down -v`, once the Google sign-in is in place and before real use.
 
 The sign-in slice takes `demo` off the server.

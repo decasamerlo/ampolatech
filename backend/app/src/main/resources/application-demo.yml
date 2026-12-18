@@ -1,0 +1,30 @@
+# The demo profile: a server's demo data and demo sign-in, on a database whose
+# passwords live in files. The URL comes from SPRING_DATASOURCE_URL. The demo
+# seed's parameters and the demo sign-in's settings repeat those in
+# application-local.yml, since the local profile runs the same seed: a change
+# to one is made in both.
+spring:
+  config:
+    # The two passwords, each from the file named for its property in
+    # /run/secrets/, where Compose's secrets put them. With no such folder the
+    # start stops, rather than going on with no password.
+    import: configtree:/run/secrets/
+  liquibase:
+    change-log: classpath:db/postgresql/changelog/db.changelog-demo.yaml
+    # The demo seed (db/postgresql/changelog/demo/) inserts the demo user from these.
+    parameters:
+      demo-user-id: ${ampolatech.sign-in.demo.user-id}
+      demo-pharmacy-id: ${ampolatech.sign-in.demo.pharmacy-id}
+      demo-roles: ${ampolatech.sign-in.demo.roles}
+
+ampolatech:
+  sign-in:
+    demo:
+      enabled: true
+      # The demo user of the demo pharmacy.
+      user-id: 60601aa5-a0b7-4676-86eb-01a2dd58c7f5
+      pharmacy-id: 54452d02-054a-4448-88c2-2b26a9f7c2a1
+      # As in application-local.yml, whose comment on the roles holds here too:
+      # Liquibase computes the seed's checksum with these values, so a change
+      # on a seeded database stops the app until the database is recreated.
+      roles: SALES_AGENT

@@ -1,0 +1,8 @@
+# The demo changelog, which the local and demo profiles run: the schema, then
+# demo data, so a fresh database is ready to use. Every other profile runs only
+# the master changelog.
+databaseChangeLog:
+  - include:
+      file: db/postgresql/changelog/db.changelog-master.yaml
+  - include:
+      file: db/postgresql/changelog/demo/001-seed-demo-pharmacy.sql

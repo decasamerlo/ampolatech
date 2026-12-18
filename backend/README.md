@@ -8,9 +8,9 @@ Install Docker and [mise](https://mise.jdx.dev), then run `mise install` at the 
 
 ## Run it locally
 
-The whole app, the backend among it, runs from the repository root ([README.md](../README.md)). The demo pharmacy and sales agent the `local` profile seeds come from `db/postgresql/changelog/db.changelog-local.yaml`.
+The whole app, the backend among it, runs from the repository root ([README.md](../README.md)). The demo pharmacy and sales agent the `local` profile seeds come from `db/postgresql/changelog/db.changelog-demo.yaml`.
 
-The `local` profile is the only one that runs on a machine: the others take the database from the environment, and nothing in them signs anyone in. To run the backend outside Docker, start only the database and run the app under that profile:
+The `local` profile is the one that runs on a developer's machine: it holds the repository's own passwords for Compose's PostgreSQL. The `demo` profile runs the same demo data and demo sign-in on a server, reading the URL from the environment and the passwords from files in `/run/secrets/` (`application-demo.yml`); with no such folder it refuses to start. Under any other profile the database comes from the environment, and nothing signs anyone in. To run the backend outside Docker, start only the database and run the app under `local`:
 
 ```bash
 docker compose up -d postgres
