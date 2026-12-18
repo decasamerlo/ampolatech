@@ -1,0 +1,13 @@
+# Runs server/ampolatech-backup.sh from the clone. Installed and enabled as
+# docs/runbooks/server.md says; ampolatech-backup.timer starts it.
+[Unit]
+Description=Dump AmpolaTech's database to Oracle Object Storage
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# AMPOLATECH_BACKUP_NAMESPACE and AMPOLATECH_BACKUP_BUCKET, which the
+# runbook's set-up writes.
+EnvironmentFile=/etc/ampolatech/backup.env
+ExecStart=/opt/ampolatech/server/ampolatech-backup.sh

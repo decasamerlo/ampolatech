@@ -5,9 +5,9 @@
 ## Where it runs
 
 - **One virtual machine runs the Compose stack**, with PostgreSQL in a container on the machine's disk. A backup kept outside the host, and a restore tested from it, are part of the deploy (#245), not a later step.
-- **The providers, in order**, on an account the author holds personally:
+- **The providers, in order**, on an account the author holds personally, on Pay As You Go from day one, with compartment quotas that keep its usage inside the free limits:
   1. **Oracle's Always Free A1** in São Paulo: 12 GB, Arm. Oracle's [FAQ](https://www.oracle.com/cloud/free/faq/) says its free trials "are not available to individual customer accounts in Brazil", so only a sign-up shows whether this one opens. [hosting-oci-free-tier.md](../research/hosting-oci-free-tier.md) weighs it as the first host, and predates that line of the FAQ, updated 2026-12-14.
-  2. **Amazon EC2 `t4g.small`** in São Paulo, if Oracle refuses the account: 2 GB, Arm, free until 2027-12-31 on Amazon's Paid plan, with a billing alert on the account.
+  2. **Amazon EC2 `t4g.small`** in São Paulo, if Oracle gives no A1 server: 2 GB, Arm, free until 2027-12-31 on Amazon's Paid plan, with a billing alert on the account.
   3. **A paid server of 4 GB or more** in Brazil, if neither is enough, chosen then from prices read then.
 - **The server runs Ubuntu**, for the uid *The passwords* gives the files.
 - **It has at least 2 GB of memory, and 4 GB is recommended, with the backend's heap set explicitly.** The backend's image sets no heap, so the JVM takes a quarter of the memory it sees, and with that default a 50 MB upload in a 1 GB container fails with `OutOfMemoryError`. The memory was probed on x86-64, none on Arm, which all three providers run.
@@ -22,7 +22,7 @@
 
 - **`create-roles.sh` creates the two roles on the server**, as it does locally and in the tests: the postgres image runs it once, on the first start on an empty volume.
 - **A first start that fails inside the script leaves a database with no roles.** The volume then holds no data yet, so it is removed and the stack started again.
-- **A later change, such as a new password or a new role, is SQL a person runs as the superuser**, from the runbook #245 writes. Terraform's PostgreSQL provider is the direction for later, with no work now.
+- **A later change, such as a new password or a new role, is SQL a person runs as the superuser**, from [the server's runbook](../runbooks/server.md). Terraform's PostgreSQL provider is the direction for later, with no work now.
 
 ## The passwords
 
@@ -32,7 +32,7 @@
   - the backend reads both through `spring.config.import=configtree:`, from files named `spring.datasource.password` and `spring.liquibase.password`;
   - the postgres image reads the superuser's from `POSTGRES_PASSWORD_FILE`;
   - the two roles' passwords take one more init file, not executable, so the entrypoint sources it before `create-roles.sh`. It calls the entrypoint's `file_env` for `AMPOLATECH_OWNER_PASSWORD` and `AMPOLATECH_APP_PASSWORD`.
-- **The files belong to uid 999, at mode 400**, since both containers run as uid 999, and Compose ignores `uid`, `gid` and `mode` on a secret that comes from a file. `backend/Dockerfile` writes the number out, rather than leaving it to `useradd --system`. The server needs no user with that number, since Linux compares the number alone, but no other account may hold it: Ubuntu 24.04 and 26.04 leave it free, where Oracle Linux 9 and 10 and Amazon Linux 2023 give it to a system service.
+- **The files belong to uid 999, at mode 400**, since both containers run as uid 999, and Compose ignores `uid`, `gid` and `mode` on a secret that comes from a file. `backend/Dockerfile` writes the number out, rather than leaving it to `useradd --system`. Linux compares the number alone, so no other account may hold it, and the set-up reserves it with a system account that can't log in: Ubuntu 24.04 and 26.04 leave it free, where Oracle Linux 9 and 10 and Amazon Linux 2023 give it to a system service.
 
 **A known limit**: the app runs Liquibase at its start, so its process holds the owner's password beside its own. Migrations in a container of their own are #247, `deferred`, revisited before the first pharmacy's real data goes in.
 
