@@ -20,7 +20,7 @@ SPRING_PROFILES_ACTIVE=local ./gradlew :app:bootRun
 
 The local profile connects to PostgreSQL on the port Compose publishes it on, since both read `AMPOLATECH_POSTGRES_PORT`.
 
-Until #245 deploys a database, a change to the schema edits its changeset in place; from then on, it takes a new changeset, as [ADR 0016](../docs/adr/0016-one-virtual-machine-behind-caddy.md) says. When a changeset that already ran on your local database changes, Liquibase refuses to start on it; when it moves to another path, Liquibase runs it again, and fails. Start again from an empty database, as [README.md](../README.md) says.
+Every schema change takes a new changeset ([ADR 0016](../docs/adr/0016-one-virtual-machine-behind-caddy.md)): a changeset that ran is never edited, moved or deleted, its comments included. Liquibase's checksum covers a comment too, so an edit to one alone stops the start on "Validation Failed", and a moved changeset runs again, and fails. `scripts/check-changesets.sh` refuses a commit that changes a changeset `main` holds, in the pre-push hook and in CI; a changeset a pull request adds stays free to change until it merges. An include line `main`'s changelog YAML holds is never changed or removed either, since the path is part of each changeset's identity; review holds that, and the script reads the SQL files alone. A rewrite made on purpose takes a `Rewrites-Changesets:` line in the commit message ([git.md](../docs/conventions/git.md)), and changes no database: one that ran the old changesets starts again from empty, as [README.md](../README.md) says.
 
 ## Build and test
 
