@@ -16,6 +16,12 @@ services:
     image: postgres:18.6
     pull_policy: missing
     restart: unless-stopped
+    # Without an init process, PostgreSQL is PID 1. When a healthcheck then
+    # overruns its timeout, Docker kills its shell, and the psql that shell
+    # started becomes PostgreSQL's child. PostgreSQL takes a child it doesn't
+    # know that dies on a signal for a crash, and restarts all its server
+    # processes. An init process takes that psql in its place.
+    init: true
     logging:
       driver: journald
     # Set explicitly rather than left to the image's defaults, so the
